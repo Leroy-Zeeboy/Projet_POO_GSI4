@@ -1,0 +1,10 @@
+/docs/                                      @Urich_Yamdjieu
+/README.md                                  @Urich_Yamdjieu
+/infra/                                     @membreC
+/.gitlab-ci.yml                             @membreC
+/backend/                                   @Urich_Yamdjieu
+/backend/services/notification-service/     @membreC
+/backend/services/geolocalisation-service/  @membreC
+/backend/services/colis-service/            @membreC
+/web/                                       @membreB
+/mobile/                                    @membreB
