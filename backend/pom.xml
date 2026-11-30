@@ -19,6 +19,9 @@
 
     <modules>
         <module>common/common-web</module>
+        <module>platform/api-gateway</module>
+        <module>platform/config-server</module>
+        <module>platform/eureka-server</module>
     </modules>
 
     <properties>
