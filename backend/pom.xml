@@ -23,6 +23,7 @@
         <module>platform/config-server</module>
         <module>platform/eureka-server</module>
             <module>services/agence-service</module>
+            <module>services/trajet-service</module>
     </modules>
 
     <properties>
