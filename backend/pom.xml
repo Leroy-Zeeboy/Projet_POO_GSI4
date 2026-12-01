@@ -22,6 +22,7 @@
         <module>platform/api-gateway</module>
         <module>platform/config-server</module>
         <module>platform/eureka-server</module>
+            <module>services/agence-service</module>
     </modules>
 
     <properties>
