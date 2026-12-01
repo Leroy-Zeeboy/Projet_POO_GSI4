@@ -25,6 +25,7 @@
             <module>services/agence-service</module>
             <module>services/trajet-service</module>
             <module>services/reservation-service</module>
+            <module>services/paiement-service</module>
     </modules>
 
     <properties>
