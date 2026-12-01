@@ -24,6 +24,7 @@
         <module>platform/eureka-server</module>
             <module>services/agence-service</module>
             <module>services/trajet-service</module>
+            <module>services/reservation-service</module>
     </modules>
 
     <properties>
