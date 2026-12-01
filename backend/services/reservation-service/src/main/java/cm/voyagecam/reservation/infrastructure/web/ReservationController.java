@@ -4,7 +4,6 @@ import cm.voyagecam.reservation.application.ReservationApplicationService;
 import cm.voyagecam.reservation.domain.model.*;
 import cm.voyagecam.reservation.infrastructure.web.dto.*;
 import jakarta.validation.Valid;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,33 +21,27 @@ public class ReservationController {
     @PostMapping("/reservations")
     public ResponseEntity<Reservation> creer(@Valid @RequestBody CreerReservationRequest req) {
         Reservation r = service.creerReservation(req.departId(), req.siegeNumero(),
-                req.passagerNom(), req.passagerTelephone(), req.montantFcfa(), req.dateDepart());
+                req.passagerId(), req.nomPassager(), req.montantFcfa());
         return ResponseEntity.created(URI.create("/api/v1/reservations/" + r.id())).body(r);
     }
 
+    @GetMapping("/reservations/{id}")
+    public Reservation obtenir(@PathVariable UUID id) {
+        return service.trouverReservation(id);
+    }
+
     @PostMapping("/reservations/{id}/confirmer")
-    public Billet confirmer(@PathVariable UUID id) {
-        return service.confirmerApresPaiement(id);
-    }
-
-    @GetMapping("/billets/{id}")
-    public Billet obtenirBillet(@PathVariable UUID id) {
-        return service.obtenirBillet(id);
-    }
-
-    @GetMapping(value = "/billets/{id}/qr", produces = MediaType.IMAGE_PNG_VALUE)
-    public byte[] obtenirQr(@PathVariable UUID id) {
-        return service.obtenirQrPng(id);
+    public Billet confirmer(@PathVariable UUID id, @Valid @RequestBody ConfirmerReservationRequest req) {
+        return service.confirmerApresPaiement(id, req.dateDepart());
     }
 
     @PostMapping("/billets/{id}/annuler")
-    public AnnulationResponse annuler(@PathVariable UUID id) {
-        Billet.ResultatAnnulation res = service.annulerBillet(id, Instant.now());
-        return new AnnulationResponse(res.billetAnnule().id(), res.billetAnnule().statut(), res.montantRembourse());
+    public Billet annuler(@PathVariable UUID id) {
+        return service.annulerBillet(id, Instant.now());
     }
 
     @PostMapping("/billets/{id}/reporter")
-    public Billet reporter(@PathVariable UUID id, @Valid @RequestBody ReporterBilletRequest req) {
-        return service.reporterBillet(id, req.nouveauDepartId(), req.nouveauSiege(), req.nouvelleDateDepart(), Instant.now());
+    public Billet reporter(@PathVariable UUID id) {
+        return service.reporterBillet(id, Instant.now());
     }
 }

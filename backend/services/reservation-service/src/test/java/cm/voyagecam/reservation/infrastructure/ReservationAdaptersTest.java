@@ -4,8 +4,8 @@ import cm.voyagecam.reservation.application.ReservationApplicationService;
 import cm.voyagecam.reservation.domain.model.*;
 import cm.voyagecam.reservation.infrastructure.client.TrajetFeignAdapter;
 import cm.voyagecam.reservation.infrastructure.client.TrajetFeignClient;
-import cm.voyagecam.reservation.infrastructure.messaging.MessagingReservationAdapter;
 import cm.voyagecam.reservation.infrastructure.messaging.PaiementConfirmeListener;
+import cm.voyagecam.reservation.infrastructure.messaging.ReservationKafkaAdapter;
 import cm.voyagecam.reservation.infrastructure.persistence.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class ReservationInfrastructureTest {
+class ReservationAdaptersTest {
 
     @Mock private SpringDataReservationRepo resRepo;
     @Mock private SpringDataBilletRepo billetRepo;
@@ -32,39 +32,38 @@ class ReservationInfrastructureTest {
     @Mock private ReservationApplicationService appService;
 
     @Test
-    void adapters_jpa_feign_et_kafka_fonctionnent() throws Exception {
-        UUID dId = UUID.randomUUID(), rId = UUID.randomUUID(), bId = UUID.randomUUID();
-        Reservation r = new Reservation(rId, dId, 3, "Bob", "677", 5000, Instant.now(), StatutReservation.EN_ATTENTE_PAIEMENT);
+    void teste_jpa_feign_et_kafka_adapters() throws Exception {
+        ReservationJpaAdapter jpa = new ReservationJpaAdapter(resRepo, billetRepo);
+        UUID rId = UUID.randomUUID(), dId = UUID.randomUUID(), bId = UUID.randomUUID();
+        Reservation r = new Reservation(rId, dId, 3, UUID.randomUUID(), "Paul", 5000, StatutReservation.EN_ATTENTE_PAIEMENT, Instant.now(), Instant.now());
         ReservationJpaEntity rEnt = ReservationJpaEntity.fromDomain(r);
         when(resRepo.save(any())).thenReturn(rEnt);
         when(resRepo.findById(rId)).thenReturn(Optional.of(rEnt));
+        assertThat(jpa.sauvegarder(r).id()).isEqualTo(rId);
+        assertThat(jpa.trouverReservation(rId)).isPresent();
 
-        ReservationJpaAdapter resAdapter = new ReservationJpaAdapter(resRepo);
-        assertThat(resAdapter.sauvegarder(r).passagerNom()).isEqualTo("Bob");
-        assertThat(resAdapter.trouverParId(rId)).isPresent();
-
-        Billet b = new Billet(bId, rId, dId, 3, "Bob", "677", 5000, Instant.now(), StatutBillet.EMIS, "qr");
+        Billet b = new Billet(bId, rId, dId, 3, "Paul", Instant.now().plusSeconds(36000), StatutBillet.EMIS, "qr");
         BilletJpaEntity bEnt = BilletJpaEntity.fromDomain(b);
         when(billetRepo.save(any())).thenReturn(bEnt);
         when(billetRepo.findById(bId)).thenReturn(Optional.of(bEnt));
-
-        BilletJpaAdapter billetAdapter = new BilletJpaAdapter(billetRepo);
-        assertThat(billetAdapter.sauvegarder(b).siegeNumero()).isEqualTo(3);
-        assertThat(billetAdapter.trouverParId(bId)).isPresent();
+        assertThat(jpa.sauvegarderBillet(b).getId()).isEqualTo(bId);
+        assertThat(jpa.trouverBillet(bId)).isPresent();
 
         TrajetFeignAdapter feign = new TrajetFeignAdapter(feignClient);
-        feign.bloquerSiege(dId, 3, rId);
+        when(feignClient.bloquerSiege(eq(dId), eq(3), any())).thenReturn(new TrajetFeignClient.BlocageRes(dId, 3, rId, Instant.now()));
+        assertThat(feign.bloquerSiege(dId, 3, rId)).isNotNull();
         feign.confirmerSiege(dId, 3);
-        verify(feignClient).bloquerSiege(eq(dId), eq(3), any());
         verify(feignClient).confirmerSiege(dId, 3);
 
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        MessagingReservationAdapter pub = new MessagingReservationAdapter(kafka, mapper);
+        ReservationKafkaAdapter pub = new ReservationKafkaAdapter(kafka, mapper);
         pub.publierBilletEmis(b);
+        pub.publierBilletAnnule(b);
         verify(kafka).send(eq("billet.emis"), eq(bId.toString()), anyString());
+        verify(kafka).send(eq("billet.annule"), eq(bId.toString()), anyString());
 
         PaiementConfirmeListener listener = new PaiementConfirmeListener(appService, mapper);
         listener.onPaiementConfirme("{\"data\":{\"reservationId\":\"" + rId + "\"}}");
-        verify(appService).confirmerApresPaiement(rId);
+        verify(appService).confirmerApresPaiement(eq(rId), any());
     }
 }

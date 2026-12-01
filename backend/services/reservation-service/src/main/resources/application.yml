@@ -21,7 +21,7 @@ spring:
 
 voyagecam:
   qr:
-    hmac-secret: ${QR_HMAC_SECRET:voyagecam-dev-hmac-secret-2026}
+    hmac-secret: ${QR_HMAC_SECRET:voyagecam-secret-hmac-2026-dev}
 
 eureka:
   client:

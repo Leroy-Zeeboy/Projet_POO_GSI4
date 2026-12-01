@@ -12,29 +12,25 @@ public class BilletJpaEntity {
     @Column(name = "reservation_id") private UUID reservationId;
     @Column(name = "depart_id") private UUID departId;
     @Column(name = "siege_numero") private int siegeNumero;
-    @Column(name = "passager_nom") private String passagerNom;
-    @Column(name = "passager_telephone") private String passagerTelephone;
-    @Column(name = "montant_fcfa") private int montantFcfa;
+    @Column(name = "nom_passager") private String nomPassager;
     @Column(name = "date_depart") private Instant dateDepart;
     @Enumerated(EnumType.STRING) private StatutBillet statut;
-    @Column(name = "qr_contenu") private String qrContenu;
+    @Column(name = "qr_code") private String qrCode;
 
     protected BilletJpaEntity() {}
 
-    public BilletJpaEntity(UUID id, UUID reservationId, UUID departId, int siegeNumero, String passagerNom,
-                           String passagerTelephone, int montantFcfa, Instant dateDepart, StatutBillet statut, String qrContenu) {
+    public BilletJpaEntity(UUID id, UUID reservationId, UUID departId, int siegeNumero, String nomPassager,
+                           Instant dateDepart, StatutBillet statut, String qrCode) {
         this.id = id; this.reservationId = reservationId; this.departId = departId; this.siegeNumero = siegeNumero;
-        this.passagerNom = passagerNom; this.passagerTelephone = passagerTelephone; this.montantFcfa = montantFcfa;
-        this.dateDepart = dateDepart; this.statut = statut; this.qrContenu = qrContenu;
+        this.nomPassager = nomPassager; this.dateDepart = dateDepart; this.statut = statut; this.qrCode = qrCode;
     }
 
     public static BilletJpaEntity fromDomain(Billet b) {
-        return new BilletJpaEntity(b.id(), b.reservationId(), b.departId(), b.siegeNumero(), b.passagerNom(),
-                b.passagerTelephone(), b.montantFcfa(), b.dateDepart(), b.statut(), b.qrContenu());
+        return new BilletJpaEntity(b.getId(), b.getReservationId(), b.getDepartId(), b.getSiegeNumero(),
+                b.getNomPassager(), b.getDateDepart(), b.getStatut(), b.getQrCode());
     }
 
     public Billet toDomain() {
-        return new Billet(id, reservationId, departId, siegeNumero, passagerNom, passagerTelephone,
-                montantFcfa, dateDepart, statut, qrContenu);
+        return new Billet(id, reservationId, departId, siegeNumero, nomPassager, dateDepart, statut, qrCode);
     }
 }

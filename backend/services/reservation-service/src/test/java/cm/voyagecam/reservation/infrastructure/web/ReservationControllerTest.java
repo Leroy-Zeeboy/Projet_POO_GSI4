@@ -18,45 +18,45 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(value = ReservationController.class, properties = "voyagecam.feign.enabled=false")
+@WebMvcTest(ReservationController.class)
 class ReservationControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private ReservationApplicationService service;
 
     @Test
-    void endpoints_reservations_billets_et_qr_fonctionnent() throws Exception {
-        UUID rId = UUID.randomUUID(), bId = UUID.randomUUID(), dId = UUID.randomUUID();
-        Reservation res = new Reservation(rId, dId, 4, "Paul", "699", 5000, Instant.now(), StatutReservation.EN_ATTENTE_PAIEMENT);
-        Billet bil = new Billet(bId, rId, dId, 4, "Paul", "699", 5000, Instant.now(), StatutBillet.EMIS, "qr");
+    void endpoints_reservation_et_billets_repondent_correctement() throws Exception {
+        UUID rId = UUID.randomUUID(), dId = UUID.randomUUID(), pId = UUID.randomUUID(), bId = UUID.randomUUID();
+        Reservation r = new Reservation(rId, dId, 5, pId, "Luc", 5000, StatutReservation.EN_ATTENTE_PAIEMENT, Instant.now(), Instant.now());
+        Billet b = new Billet(bId, rId, dId, 5, "Luc", Instant.now().plusSeconds(36000), StatutBillet.EMIS, "qr-hmac");
 
-        when(service.creerReservation(any(), anyInt(), any(), any(), anyInt(), any())).thenReturn(res);
-        when(service.confirmerApresPaiement(rId)).thenReturn(bil);
-        when(service.obtenirBillet(bId)).thenReturn(bil);
-        when(service.obtenirQrPng(bId)).thenReturn(new byte[]{1, 2, 3});
-        when(service.annulerBillet(eq(bId), any())).thenReturn(new Billet.ResultatAnnulation(bil.avecStatut(StatutBillet.ANNULE), 4000));
-        when(service.reporterBillet(eq(bId), any(), anyInt(), any(), any())).thenReturn(bil);
+        when(service.creerReservation(dId, 5, pId, "Luc", 5000)).thenReturn(r);
+        when(service.trouverReservation(rId)).thenReturn(r);
+        when(service.confirmerApresPaiement(eq(rId), any())).thenReturn(b);
+        when(service.annulerBillet(eq(bId), any())).thenReturn(b);
+        when(service.reporterBillet(eq(bId), any())).thenReturn(b);
 
         mockMvc.perform(post("/api/v1/reservations").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"departId\":\"" + dId + "\",\"siegeNumero\":4,\"passagerNom\":\"Paul\",\"passagerTelephone\":\"699\",\"montantFcfa\":5000,\"dateDepart\":\"2026-12-24T08:00:00Z\"}"))
+                        .content("{\"departId\":\"" + dId + "\",\"siegeNumero\":5,\"passagerId\":\"" + pId + "\",\"nomPassager\":\"Luc\",\"montantFcfa\":5000}"))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/v1/reservations/" + rId + "/confirmer")).andExpect(status().isOk());
-        mockMvc.perform(get("/api/v1/billets/" + bId)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/v1/billets/" + bId + "/qr")).andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG));
-        mockMvc.perform(post("/api/v1/billets/" + bId + "/annuler")).andExpect(status().isOk()).andExpect(jsonPath("$.montantRembourse").value(4000));
-        mockMvc.perform(post("/api/v1/billets/" + bId + "/reporter").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nouveauDepartId\":\"" + UUID.randomUUID() + "\",\"nouveauSiege\":9,\"nouvelleDateDepart\":\"2026-12-26T08:00:00Z\"}"))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/reservations/" + rId)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/reservations/" + rId + "/confirmer").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dateDepart\":\"2026-12-24T08:00:00Z\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.qrCode").value("qr-hmac"));
+        mockMvc.perform(post("/api/v1/billets/" + bId + "/annuler")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/billets/" + bId + "/reporter")).andExpect(status().isOk());
     }
 
     @Test
-    void gere_erreurs_metier_et_validation() throws Exception {
-        when(service.obtenirBillet(any())).thenThrow(new BusinessException(404, "BILLET_INTROUVABLE", "Inconnu"));
-        mockMvc.perform(get("/api/v1/billets/" + UUID.randomUUID()))
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("BILLET_INTROUVABLE"));
-
+    void retourne_apiError_si_erreur_metier_ou_validation() throws Exception {
+        when(service.trouverReservation(any())).thenThrow(new BusinessException(404, "RESERVATION_INTROUVABLE", "Introuvable"));
+        mockMvc.perform(get("/api/v1/reservations/" + UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESERVATION_INTROUVABLE"));
         mockMvc.perform(post("/api/v1/reservations").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_INVALIDE"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_INVALIDE"));
     }
 }

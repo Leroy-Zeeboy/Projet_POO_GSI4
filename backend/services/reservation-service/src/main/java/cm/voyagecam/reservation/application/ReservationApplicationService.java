@@ -3,8 +3,8 @@ package cm.voyagecam.reservation.application;
 import cm.voyagecam.common.BusinessException;
 import cm.voyagecam.reservation.domain.model.*;
 import cm.voyagecam.reservation.domain.port.*;
-import cm.voyagecam.reservation.domain.service.GenererQrImage;
-import cm.voyagecam.reservation.domain.service.SigneurQrHmac;
+import cm.voyagecam.reservation.domain.service.SignateurQR;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -13,75 +13,69 @@ import java.util.UUID;
 @Service
 public class ReservationApplicationService {
 
-    private final ReservationRepositoryPort reservationRepo;
-    private final BilletRepositoryPort billetRepo;
-    private final TrajetClientPort trajetClient;
+    private final ReservationRepositoryPort repo;
+    private final TrajetPort trajetPort;
     private final ReservationEventPublisherPort eventPublisher;
-    private final SigneurQrHmac signeurQr;
+    private final SignateurQR signateur = new SignateurQR();
+    private final String qrSecret;
 
-    public ReservationApplicationService(ReservationRepositoryPort reservationRepo, BilletRepositoryPort billetRepo,
-                                         TrajetClientPort trajetClient, ReservationEventPublisherPort eventPublisher,
-                                         SigneurQrHmac signeurQr) {
-        this.reservationRepo = reservationRepo;
-        this.billetRepo = billetRepo;
-        this.trajetClient = trajetClient;
+    public ReservationApplicationService(
+            ReservationRepositoryPort repo,
+            TrajetPort trajetPort,
+            ReservationEventPublisherPort eventPublisher,
+            @Value("${voyagecam.qr.hmac-secret:dev-secret}") String qrSecret) {
+        this.repo = repo;
+        this.trajetPort = trajetPort;
         this.eventPublisher = eventPublisher;
-        this.signeurQr = signeurQr;
+        this.qrSecret = qrSecret;
     }
 
-    public Reservation creerReservation(UUID departId, int siegeNumero, String nom, String tel, int montant, Instant dateDepart) {
+    public Reservation creerReservation(UUID departId, int siegeNumero, UUID passagerId, String nomPassager, int montantFcfa) {
         UUID resId = UUID.randomUUID();
-        trajetClient.bloquerSiege(departId, siegeNumero, resId);
-        Reservation r = new Reservation(resId, departId, siegeNumero, nom, tel, montant, dateDepart, StatutReservation.EN_ATTENTE_PAIEMENT);
-        return reservationRepo.sauvegarder(r);
+        Instant expireAt = trajetPort.bloquerSiege(departId, siegeNumero, resId);
+        Reservation r = new Reservation(resId, departId, siegeNumero, passagerId, nomPassager,
+                montantFcfa, StatutReservation.EN_ATTENTE_PAIEMENT, expireAt, Instant.now());
+        return repo.sauvegarder(r);
     }
 
-    public Billet confirmerApresPaiement(UUID reservationId) {
-        Reservation res = reservationRepo.trouverParId(reservationId)
+    public Billet confirmerApresPaiement(UUID reservationId, Instant dateDepart) {
+        Reservation r = repo.trouverReservation(reservationId)
                 .orElseThrow(() -> new BusinessException(404, "RESERVATION_INTROUVABLE", "Réservation introuvable"));
-        Reservation confirmee = reservationRepo.sauvegarder(res.confirmer());
-        trajetClient.confirmerSiege(confirmee.departId(), confirmee.siegeNumero());
+        Reservation confirmee = r.confirmer();
+        repo.sauvegarder(confirmee);
+        trajetPort.confirmerSiege(r.departId(), r.siegeNumero());
 
         UUID billetId = UUID.randomUUID();
-        String qr = signeurQr.genererContenuSigne(billetId, confirmee.departId(), confirmee.siegeNumero());
-        Billet billet = billetRepo.sauvegarder(new Billet(billetId, confirmee.id(), confirmee.departId(),
-                confirmee.siegeNumero(), confirmee.passagerNom(), confirmee.passagerTelephone(),
-                confirmee.montantFcfa(), confirmee.dateDepart(), StatutBillet.EMIS, qr));
-        eventPublisher.publierBilletEmis(billet);
-        return billet;
+        String qr = signateur.signer(billetId, r.departId(), qrSecret);
+        Billet billet = new Billet(billetId, r.id(), r.departId(), r.siegeNumero(),
+                r.nomPassager(), dateDepart, StatutBillet.EMIS, qr);
+        Billet saved = repo.sauvegarderBillet(billet);
+        eventPublisher.publierBilletEmis(saved);
+        return saved;
     }
 
-    public Billet.ResultatAnnulation annulerBillet(UUID billetId, Instant maintenant) {
-        Billet b = obtenirBillet(billetId);
-        Billet.ResultatAnnulation resultat = b.annuler(maintenant);
-        Billet sauvegarde = billetRepo.sauvegarder(resultat.billetAnnule());
-        return new Billet.ResultatAnnulation(sauvegarde, resultat.montantRembourse());
+    public Reservation trouverReservation(UUID id) {
+        return repo.trouverReservation(id)
+                .orElseThrow(() -> new BusinessException(404, "RESERVATION_INTROUVABLE", "Réservation introuvable"));
     }
 
-    public Billet reporterBillet(UUID billetId, UUID nouveauDepartId, int nouveauSiege, Instant nouvelleDateDepart, Instant maintenant) {
-        Billet ancien = obtenirBillet(billetId);
-        billetRepo.sauvegarder(ancien.reporter(maintenant));
-
-        UUID nouvelleResId = UUID.randomUUID();
-        trajetClient.bloquerSiege(nouveauDepartId, nouveauSiege, nouvelleResId);
-        trajetClient.confirmerSiege(nouveauDepartId, nouveauSiege);
-        reservationRepo.sauvegarder(new Reservation(nouvelleResId, nouveauDepartId, nouveauSiege,
-                ancien.passagerNom(), ancien.passagerTelephone(), ancien.montantFcfa(), nouvelleDateDepart, StatutReservation.CONFIRMEE));
-
-        UUID nouveauBilletId = UUID.randomUUID();
-        String qr = signeurQr.genererContenuSigne(nouveauBilletId, nouveauDepartId, nouveauSiege);
-        Billet nouveau = billetRepo.sauvegarder(new Billet(nouveauBilletId, nouvelleResId, nouveauDepartId, nouveauSiege,
-                ancien.passagerNom(), ancien.passagerTelephone(), ancien.montantFcfa(), nouvelleDateDepart, StatutBillet.EMIS, qr));
-        eventPublisher.publierBilletEmis(nouveau);
-        return nouveau;
+    public void expirerReservation(UUID id) {
+        repo.trouverReservation(id).ifPresent(r -> repo.sauvegarder(r.expirerSiEnAttente()));
     }
 
-    public Billet obtenirBillet(UUID billetId) {
-        return billetRepo.trouverParId(billetId)
+    public Billet annulerBillet(UUID billetId, Instant maintenant) {
+        Billet b = repo.trouverBillet(billetId)
                 .orElseThrow(() -> new BusinessException(404, "BILLET_INTROUVABLE", "Billet introuvable"));
+        b.annuler(maintenant);
+        Billet saved = repo.sauvegarderBillet(b);
+        eventPublisher.publierBilletAnnule(saved);
+        return saved;
     }
 
-    public byte[] obtenirQrPng(UUID billetId) {
-        return GenererQrImage.enPng(obtenirBillet(billetId).qrContenu(), 240);
+    public Billet reporterBillet(UUID billetId, Instant maintenant) {
+        Billet b = repo.trouverBillet(billetId)
+                .orElseThrow(() -> new BusinessException(404, "BILLET_INTROUVABLE", "Billet introuvable"));
+        b.reporter(maintenant);
+        return repo.sauvegarderBillet(b);
     }
 }
