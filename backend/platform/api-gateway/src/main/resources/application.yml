@@ -1,0 +1,48 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URI:http://localhost:8888}"
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          routes:
+            - id: agence-service
+              uri: lb://agence-service
+              predicates:
+                - Path=/api/v1/agences/**,/api/v1/gares/**,/api/v1/lignes/**,/api/v1/bus/**,/api/v1/tarifs/**
+            - id: trajet-service
+              uri: lb://trajet-service
+              predicates:
+                - Path=/api/v1/departs/**
+            - id: reservation-service
+              uri: lb://reservation-service
+              predicates:
+                - Path=/api/v1/reservations/**,/api/v1/billets/**
+            - id: paiement-service
+              uri: lb://paiement-service
+              predicates:
+                - Path=/api/v1/paiements/**
+            - id: embarquement-service
+              uri: lb://embarquement-service
+              predicates:
+                - Path=/api/v1/embarquements/**,/api/v1/manifestes/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
