@@ -1,0 +1,31 @@
+openapi: 3.0.3
+info:
+  title: LogeCampus — cite-service
+  version: 0.1.0
+  description: |
+    Sessions, candidatures, classement, attribution, états des lieux de cité.
+    Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+servers:
+  - url: http://localhost:8080
+    description: Passerelle locale
+tags:
+  - name: cite
+    description: À compléter (préfixe /api/cite)
+paths: {}
+components:
+  securitySchemes:
+    keycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Probleme:
+      type: object
+      description: Erreur au format ProblemDetail (RFC 9457)
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+security:
+  - keycloak: []

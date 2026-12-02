@@ -1,0 +1,76 @@
+# PROD : une VM, Docker Compose + Traefik (décision du 1er décembre 2026, documentation/adr/0001).
+# Déploiement : ansible-playbook -i ansible/inventaire.ini ansible/deploy.yml
+# Les services de socle (postgres, kafka…) reprennent ceux de docker-compose.yml, sans ports publiés.
+
+name: logecampus-prod
+
+services:
+  traefik:
+    image: traefik:v3.2
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+    ports: ["80:80", "443:443"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    restart: unless-stopped
+
+  web:
+    image: ${REGISTRE}/logecampus-web:${VERSION}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.web.rule=Host(`${DOMAINE}`)
+      - traefik.http.routers.web.tls.certresolver=le
+    restart: unless-stopped
+
+  gateway:
+    image: ${REGISTRE}/logecampus-gateway:${VERSION}
+    env_file: .env
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.api.rule=Host(`${DOMAINE}`) && PathPrefix(`/api`)
+      - traefik.http.routers.api.tls.certresolver=le
+      - traefik.http.services.api.loadbalancer.server.port=8080
+    restart: unless-stopped
+
+  utilisateur-service:
+    image: ${REGISTRE}/logecampus-utilisateur-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+  logement-service:
+    image: ${REGISTRE}/logecampus-logement-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+  recherche-service:
+    image: ${REGISTRE}/logecampus-recherche-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+  bail-service:
+    image: ${REGISTRE}/logecampus-bail-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+  paiement-service:
+    image: ${REGISTRE}/logecampus-paiement-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+  maintenance-service:
+    image: ${REGISTRE}/logecampus-maintenance-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+  cite-service:
+    image: ${REGISTRE}/logecampus-cite-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+  notification-service:
+    image: ${REGISTRE}/logecampus-notification-service:${VERSION}
+    env_file: .env
+    restart: unless-stopped
+
+volumes:
+  letsencrypt:

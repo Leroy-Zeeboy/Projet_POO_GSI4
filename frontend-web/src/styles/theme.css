@@ -1,0 +1,35 @@
+/* Charte LogeCampus (documentation/interfaces.md, section 1). */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+:root {
+  --vert: #14764f;
+  --vert-fonce: #0d573a;
+  --fond: #eaf5ee;
+  --accent: #f3c96b;
+  --texte: #152a22;
+  --surface: #ffffff;
+  --rayon: 14px;
+  --largeur-max: 1160px;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #0f1d17;
+    --texte: #e6f2ec;
+    --surface: #17291f;
+  }
+}
+
+body { margin: 0; }
+.barre { display: flex; gap: 24px; align-items: center; padding: 12px 24px; background: var(--surface); }
+.barre nav { display: flex; gap: 16px; }
+.barre a { color: var(--texte); text-decoration: none; }
+.barre a.router-link-active { color: var(--vert); font-weight: 600; }
+.logo { font-weight: 700; color: var(--vert) !important; }
+.contenu { max-width: var(--largeur-max); margin: 0 auto; padding: 24px; }
+.bouton { background: var(--vert); color: #fff; border: 0; border-radius: var(--rayon); padding: 10px 18px; font-weight: 600; cursor: pointer; }
+.bouton:hover { background: var(--vert-fonce); }
+.carte { background: var(--surface); border-radius: var(--rayon); padding: 16px; }

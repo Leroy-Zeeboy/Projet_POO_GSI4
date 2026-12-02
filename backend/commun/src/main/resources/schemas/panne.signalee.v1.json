@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/panne.signalee/v1.json",
+  "title": "panne.signalee",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "panne.signalee"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "incidentId",
+        "bailId",
+        "type"
+      ],
+      "properties": {
+        "incidentId": {
+          "type": "string"
+        },
+        "bailId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "PLOMBERIE",
+            "ELECTRICITE",
+            "SECURITE",
+            "AUTRE"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

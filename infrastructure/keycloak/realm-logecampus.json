@@ -1,0 +1,70 @@
+{
+  "realm": "logecampus",
+  "enabled": true,
+  "displayName": "LogeCampus",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "registrationAllowed": true,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "ETUDIANT",
+        "description": "Étudiant connecté, inscription de 500 FCFA non payée"
+      },
+      {
+        "name": "ETUDIANT_INSCRIT",
+        "description": "Étudiant dont l'inscription de 500 FCFA est confirmée"
+      },
+      {
+        "name": "BAILLEUR",
+        "description": "Bailleur (publication après validation)"
+      },
+      {
+        "name": "GESTIONNAIRE_CITE",
+        "description": "Gestionnaire de cité universitaire"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administrateur de la plateforme"
+      }
+    ]
+  },
+  "defaultRoles": [
+    "ETUDIANT"
+  ],
+  "clients": [
+    {
+      "clientId": "web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "mobile",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "logecampus://*",
+        "exp://*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ]
+}

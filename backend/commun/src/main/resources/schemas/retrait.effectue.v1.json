@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/retrait.effectue/v1.json",
+  "title": "retrait.effectue",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "retrait.effectue"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "retraitId",
+        "bailleurId",
+        "montantFcfa"
+      ],
+      "properties": {
+        "retraitId": {
+          "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
+        },
+        "montantFcfa": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

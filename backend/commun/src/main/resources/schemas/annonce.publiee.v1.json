@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/annonce.publiee/v1.json",
+  "title": "annonce.publiee",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "annonce.publiee"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "logementId",
+        "bailleurId",
+        "titre",
+        "type",
+        "campus",
+        "distanceMinutes",
+        "loyerMensuelFcfa",
+        "verifie",
+        "placesRestantes"
+      ],
+      "properties": {
+        "logementId": {
+          "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
+        },
+        "titre": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "CHAMBRE",
+            "STUDIO",
+            "APPARTEMENT",
+            "MINI_CITE"
+          ]
+        },
+        "campus": {
+          "type": "string"
+        },
+        "distanceMinutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "loyerMensuelFcfa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verifie": {
+          "type": "boolean"
+        },
+        "placesRestantes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

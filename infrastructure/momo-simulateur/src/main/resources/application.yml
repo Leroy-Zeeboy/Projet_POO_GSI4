@@ -1,0 +1,11 @@
+server:
+  port: ${PORT:8090}
+
+spring:
+  application:
+    name: momo-simulateur
+
+momo:
+  # Secret partagé avec paiement-service ; valeur de développement seulement.
+  secret: ${MOMO_SECRET:secret-de-dev-a-changer}
+  delai-rappel-ms: ${MOMO_DELAI_RAPPEL_MS:3000}

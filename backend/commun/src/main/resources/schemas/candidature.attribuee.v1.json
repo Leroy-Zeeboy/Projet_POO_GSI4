@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/candidature.attribuee/v1.json",
+  "title": "candidature.attribuee",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "candidature.attribuee"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "candidatureId",
+        "etudiantId",
+        "chambre",
+        "dateLimiteAcceptation"
+      ],
+      "properties": {
+        "candidatureId": {
+          "type": "string"
+        },
+        "etudiantId": {
+          "type": "string"
+        },
+        "chambre": {
+          "type": "string"
+        },
+        "dateLimiteAcceptation": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

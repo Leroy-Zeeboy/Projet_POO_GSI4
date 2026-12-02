@@ -1,0 +1,43 @@
+{
+  "info": {
+    "name": "LogeCampus",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Passerelle en bonne santé",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/actuator/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('statut 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalogue public accessible sans compte (EF-01)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/catalogue/logements"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('pas de 401', () => pm.expect(pm.response.code).to.not.equal(401));",
+              "pm.test('aucun téléphone de bailleur (RG-02)', () => pm.expect(pm.response.text().toLowerCase()).to.not.include('telephone'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

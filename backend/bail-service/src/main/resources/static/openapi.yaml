@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: LogeCampus — bail-service
+  version: 0.1.0
+  description: |
+    Visites, dossiers, réservations, baux, états des lieux des logements privés.
+    Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+servers:
+  - url: http://localhost:8080
+    description: Passerelle locale
+tags:
+  - name: visites
+    description: À compléter (préfixe /api/visites)
+  - name: dossiers
+    description: À compléter (préfixe /api/dossiers)
+  - name: reservations
+    description: À compléter (préfixe /api/reservations)
+  - name: baux
+    description: À compléter (préfixe /api/baux)
+paths: {}
+components:
+  securitySchemes:
+    keycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Probleme:
+      type: object
+      description: Erreur au format ProblemDetail (RFC 9457)
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+security:
+  - keycloak: []

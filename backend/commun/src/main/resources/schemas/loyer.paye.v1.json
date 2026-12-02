@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/loyer.paye/v1.json",
+  "title": "loyer.paye",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "loyer.paye"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "bailId",
+        "paiementId",
+        "periode",
+        "quittanceNumero"
+      ],
+      "properties": {
+        "bailId": {
+          "type": "string"
+        },
+        "paiementId": {
+          "type": "string"
+        },
+        "periode": {
+          "type": "string"
+        },
+        "quittanceNumero": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

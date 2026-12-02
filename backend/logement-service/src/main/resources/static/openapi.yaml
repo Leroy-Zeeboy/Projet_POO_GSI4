@@ -1,0 +1,33 @@
+openapi: 3.0.3
+info:
+  title: LogeCampus — logement-service
+  version: 0.1.0
+  description: |
+    Biens, photos, équipements, disponibilité, favoris.
+    Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+servers:
+  - url: http://localhost:8080
+    description: Passerelle locale
+tags:
+  - name: logements
+    description: À compléter (préfixe /api/logements)
+  - name: favoris
+    description: À compléter (préfixe /api/favoris)
+paths: {}
+components:
+  securitySchemes:
+    keycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Probleme:
+      type: object
+      description: Erreur au format ProblemDetail (RFC 9457)
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+security:
+  - keycloak: []

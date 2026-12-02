@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: logecampus
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['gateway:8080', 'utilisateur-service:8081','logement-service:8082','recherche-service:8083','bail-service:8084','paiement-service:8085','maintenance-service:8086','cite-service:8087','notification-service:8088']
