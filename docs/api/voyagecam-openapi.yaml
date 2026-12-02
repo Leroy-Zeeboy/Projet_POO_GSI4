@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: VoyageCam API Gateway
+  version: 1.0.0
+  description: Contrat OpenAPI unifié pour le web (Vue 3/Nuxt), le mobile (Flutter) et Prism mock.
+servers:
+  - url: http://localhost:8080
+    description: API Gateway locale
+paths:
+  /api/v1/agences:
+    get:
+      summary: Lister les agences
+      responses:
+        '200': { description: Liste des agences }
+    post:
+      summary: Créer une agence (ADMIN_AGENCE)
+      responses:
+        '201': { description: Agence créée }
+  /api/v1/lignes:
+    post:
+      summary: Créer une ligne et ses tarifs (ADMIN_AGENCE)
+      responses:
+        '201': { description: Ligne créée }
+  /api/v1/lignes/{ligneId}/tarifs:
+    get:
+      summary: Calculer le tarif selon classe et catégorie
+      parameters:
+        - { name: ligneId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: classe, in: query, required: true, schema: { type: string, enum: [CLASSIQUE, VIP] } }
+        - { name: categorie, in: query, required: true, schema: { type: string, enum: [ADULTE, ENFANT] } }
+      responses:
+        '200': { description: Montant FCFA calculé }
+  /api/v1/departs:
+    get:
+      summary: Recherche publique de départs
+      parameters:
+        - { name: villeDepart, in: query, required: true, schema: { type: string } }
+        - { name: villeArrivee, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Départs disponibles }
+    post:
+      summary: Créer un départ (ADMIN_AGENCE)
+      responses:
+        '201': { description: Départ créé }
+  /api/v1/departs/{departId}/sieges/{numero}/bloquer:
+    post:
+      summary: Bloquer temporairement un siège (10 min Redis)
+      parameters:
+        - { name: departId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: numero, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Siège bloqué }
+        '409': { description: SIEGE_DEJA_BLOQUE ou DEPART_FERME }
+  /api/v1/reservations:
+    post:
+      summary: Créer une réservation en attente de paiement
+      responses:
+        '201': { description: Réservation créée }
+  /api/v1/reservations/{id}:
+    get:
+      summary: Consulter une réservation
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Détail réservation }
+  /api/v1/billets/{id}/annuler:
+    post:
+      summary: Annuler un billet (> 2h avant départ)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Billet annulé }
+  /api/v1/billets/{id}/reporter:
+    post:
+      summary: Reporter un billet (> 2h avant départ)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Billet reporté }
+  /api/v1/paiements:
+    post:
+      summary: Effectuer un paiement (Idempotency-Key obligatoire)
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Paiement réussi }
+        '503': { description: Circuit breaker Mobile Money ouvert }
+  /api/v1/embarquements/departs/{departId}/billets-valides:
+    get:
+      summary: Télécharger la liste hors-ligne des billets valides (CONTROLEUR)
+      parameters:
+        - { name: departId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Liste des billets valides }
+  /api/v1/embarquements/scans:
+    post:
+      summary: Enregistrer un scan QR HMAC
+      responses:
+        '200': { description: Passager embarqué }
+        '409': { description: BILLET_DEJA_EMBARQUE ou BILLET_ANNULE }
+  /api/v1/manifestes/{departId}/cloturer:
+    post:
+      summary: Clôturer le manifeste passagers (noms, CNI, urgence requis)
+      parameters:
+        - { name: departId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Manifeste clôturé }
+        '409': { description: MANIFESTE_INCOMPLET }

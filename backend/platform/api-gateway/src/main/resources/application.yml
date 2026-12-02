@@ -6,6 +6,11 @@ spring:
     name: api-gateway
   config:
     import: "optional:configserver:${CONFIG_SERVER_URI:http://localhost:8888}"
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8180/realms/voyagecam/protocol/openid-connect/certs}
   cloud:
     gateway:
       server:
@@ -18,7 +23,7 @@ spring:
             - id: agence-service
               uri: lb://agence-service
               predicates:
-                - Path=/api/v1/agences/**,/api/v1/gares/**,/api/v1/lignes/**,/api/v1/bus/**,/api/v1/tarifs/**
+                - Path=/api/v1/agences/**,/api/v1/lignes/**
             - id: trajet-service
               uri: lb://trajet-service
               predicates:
