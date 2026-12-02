@@ -1,0 +1,7 @@
+CREATE DATABASE acte;
+CREATE DATABASE citoyen;
+CREATE DATABASE declaration;
+CREATE DATABASE document;
+CREATE DATABASE paiement;
+CREATE DATABASE verification;
+CREATE DATABASE audit;
