@@ -1,0 +1,422 @@
+{
+  "realm": "voyagecam",
+  "enabled": true,
+  "displayName": "VoyageCam",
+  "displayNameHtml": "<div class=\"kc-logo-text\"><span>VoyageCam</span></div>",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": false,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 30,
+  "sslRequired": "external",
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "offlineSessionIdleTimeout": 2592000,
+  "offlineSessionMaxLifespan": 5184000,
+  "clientSessionIdleTimeout": 0,
+  "clientSessionMaxLifespan": 0,
+  "clientOfflineSessionIdleTimeout": 0,
+  "clientOfflineSessionMaxLifespan": 0,
+  "accessTokenLifespan": 900,
+  "accessTokenLifespanForImplicitFlow": 900,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanLogin": 1800,
+  "accessCodeLifespanUserAction": 300,
+  "actionTokenGeneratedByAdminLifespan": 43200,
+  "actionTokenGeneratedByUserLifespan": 300,
+  "oauth2DeviceCodeLifespan": 600,
+  "oauth2DevicePollingInterval": 5,
+  "overrideProtocolMappers": true,
+  "refreshTokenMaxReuse": 0,
+  "revokeRefreshToken": false,
+  "refreshTokenTimeOffset": 0,
+  "ssoSessionIdleTimeoutRememberMe": 1209600,
+  "ssoSessionMaxLifespanRememberMe": 1209600,
+  "offlineSessionIdleTimeoutRememberMe": 1209600,
+  "offlineSessionMaxLifespanRememberMe": 1209600,
+  "attributes": {
+    "cibaBackchannelTokenDeliveryMode": "poll",
+    "cibaAuthRequestedUserHint": "login_hint",
+    "cibaExpiresIn": "120",
+    "cibaInterval": "5",
+    "clientBasedSsoSessionIdleTimeoutEnabled": "false",
+    "clientOfflineSessionMaxLifespanEnabled": "false",
+    "clientSessionIdleTimeoutEnabled": "false",
+    "clientSessionMaxLifespanEnabled": "false",
+    "backchannelLogoutSessionRequired": "true",
+    "frontchannelLogoutSessionRequired": "true"
+  },
+  "authenticationFlows": [
+    {
+      "id": "browser",
+      "alias": "browser",
+      "description": "browser based authentication",
+      "providerId": "auth-flow",
+      "topLevel": true,
+      "builtIn": true,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-spnego",
+          "requirement": "DISABLED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "requirement": "ALTERNATIVE",
+          "priority": 25,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-form",
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "voyagecam-web",
+      "name": "VoyageCam Web",
+      "description": "Frontend web application (Nuxt/Vue.js)",
+      "rootUrl": "http://localhost:3000",
+      "adminUrl": "http://localhost:3000",
+      "baseUrl": "/",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "voyagecam-web-secret-change-in-prod",
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost:3000/callback",
+        "https://*.voyagecam.local/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "https://*.voyagecam.local"
+      ],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": true,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "client.secret.creation.time": "0",
+        "use.refresh.tokens": "true",
+        "oidc.ciba.grant.enabled": "false",
+        "require.pushed.authorization.requests": "false",
+        "tls.client.certificate.bound.access.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": [
+        "web-origins",
+        "role_list",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    },
+    {
+      "clientId": "voyagecam-mobile",
+      "name": "VoyageCam Mobile",
+      "description": "Mobile application (Flutter)",
+      "rootUrl": "com.voyagecam://",
+      "adminUrl": "com.voyagecam://",
+      "baseUrl": "/",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "voyagecam-mobile-secret-change-in-prod",
+      "redirectUris": [
+        "com.voyagecam://callback",
+        "http://localhost:3000/callback"
+      ],
+      "webOrigins": [
+        "com.voyagecam://",
+        "http://localhost:3000"
+      ],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": true,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "client.secret.creation.time": "0",
+        "use.refresh.tokens": "true",
+        "oidc.ciba.grant.enabled": "false",
+        "require.pushed.authorization.requests": "false",
+        "tls.client.certificate.bound.access.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": [
+        "web-origins",
+        "role_list",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    },
+    {
+      "clientId": "voyagecam-backend",
+      "name": "VoyageCam Backend Services",
+      "description": "Backend microservices (resource server)",
+      "rootUrl": "http://localhost:8080",
+      "adminUrl": "http://localhost:8080",
+      "baseUrl": "/",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "voyagecam-backend-secret-change-in-prod",
+      "redirectUris": [],
+      "webOrigins": [],
+      "notBefore": 0,
+      "bearerOnly": true,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "client.secret.creation.time": "0",
+        "use.refresh.tokens": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "require.pushed.authorization.requests": "false",
+        "tls.client.certificate.bound.access.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": [
+        "role_list",
+        "roles",
+        "microprofile-jwt"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "role_list",
+      "description": "Role list scope",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false",
+        "gui.order": ""
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "realm_roles",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.response.claim": "false"
+          }
+        },
+        {
+          "name": "client roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "client_roles",
+            "claim.name": "resource_access",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.response.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {"name": "VOYAGEUR", "description": "Passager voyageur", "composite": false, "clientRole": false, "containerId": "voyagecam"},
+      {"name": "GUICHETIER", "description": "Agent de guichet agence", "composite": false, "clientRole": false, "containerId": "voyagecam"},
+      {"name": "CONTROLEUR", "description": "Contrôleur d'embarquement", "composite": false, "clientRole": false, "containerId": "voyagecam"},
+      {"name": "CHAUFFEUR", "description": "Chauffeur de bus", "composite": false, "clientRole": false, "containerId": "voyagecam"},
+      {"name": "ADMIN_AGENCE", "description": "Administrateur d'agence", "composite": false, "clientRole": false, "containerId": "voyagecam"},
+      {"name": "SUPER_ADMIN", "description": "Super administrateur national", "composite": false, "clientRole": false, "containerId": "voyagecam"},
+      {"name": "default-roles-voyagecam", "description": "${role_defaultRoles}", "composite": true, "clientRole": false, "containerId": "voyagecam", "composites": ["VOYAGEUR"]}
+    ],
+    "client": {
+      "voyagecam-backend": [
+        {"name": "VOYAGEUR", "description": "Passager voyageur", "composite": false, "clientRole": true, "containerId": "voyagecam-backend"},
+        {"name": "GUICHETIER", "description": "Agent de guichet", "composite": false, "clientRole": true, "containerId": "voyagecam-backend"},
+        {"name": "CONTROLEUR", "description": "Contrôleur", "composite": false, "clientRole": true, "containerId": "voyagecam-backend"},
+        {"name": "CHAUFFEUR", "description": "Chauffeur", "composite": false, "clientRole": true, "containerId": "voyagecam-backend"},
+        {"name": "ADMIN_AGENCE", "description": "Admin agence", "composite": false, "clientRole": true, "containerId": "voyagecam-backend"},
+        {"name": "SUPER_ADMIN", "description": "Super admin", "composite": false, "clientRole": true, "containerId": "voyagecam-backend"}
+      ]
+    }
+  },
+  "users": [
+    {
+      "username": "voyageur1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Jean",
+      "lastName": "Voyageur",
+      "email": "voyageur1@test.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["VOYAGEUR"],
+      "requiredActions": [],
+      "attributes": {}
+    },
+    {
+      "username": "guichetier1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Marie",
+      "lastName": "Guichetier",
+      "email": "guichetier1@test.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["GUICHETIER"],
+      "requiredActions": [],
+      "attributes": {"agenceId": ["agence_1"]}
+    },
+    {
+      "username": "controleur1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Pierre",
+      "lastName": "Controleur",
+      "email": "controleur1@test.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["CONTROLEUR"],
+      "requiredActions": [],
+      "attributes": {}
+    },
+    {
+      "username": "chauffeur1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Paul",
+      "lastName": "Chauffeur",
+      "email": "chauffeur1@test.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["CHAUFFEUR"],
+      "requiredActions": [],
+      "attributes": {}
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Super",
+      "email": "admin1@test.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["SUPER_ADMIN"],
+      "requiredActions": [],
+      "attributes": {}
+    }
+  ],
+  "groups": [],
+  "identityProviders": [],
+  "identityProviderMappers": [],
+  "components": {}
+}
