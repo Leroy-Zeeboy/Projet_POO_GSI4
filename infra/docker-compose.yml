@@ -30,7 +30,7 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
@@ -40,5 +40,67 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
 
+  discovery-server:
+    build:
+      context: ..
+      dockerfile: platform/discovery-server/Dockerfile
+    ports:
+      - "8761:8761"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+    networks:
+      - etatcivil-net
+
+  config-server:
+    build:
+      context: ..
+      dockerfile: platform/config-server/Dockerfile
+    ports:
+      - "8888:8888"
+    depends_on:
+      - discovery-server
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+    networks:
+      - etatcivil-net
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: platform/api-gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery-server
+      - config-server
+    environment:
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - CONFIG_SERVER_URI=http://config-server:8888
+    networks:
+      - etatcivil-net
+
+  acte-service:
+    build:
+      context: ..
+      dockerfile: services/acte-service/Dockerfile
+    ports:
+      - "8081:8081"
+    depends_on:
+      - discovery-server
+      - config-server
+      - postgres
+      - kafka
+    environment:
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - CONFIG_SERVER_URI=http://config-server:8888
+      - POSTGRES_HOST=postgres
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    networks:
+      - etatcivil-net
+
 volumes:
   postgres-data:
+
+networks:
+  etatcivil-net:
+    driver: bridge

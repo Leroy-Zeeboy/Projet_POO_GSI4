@@ -35,6 +35,9 @@
 	<properties>
 		<java.version>21</java.version>
 		<spring-cloud.version>2026.0.0</spring-cloud.version>
+		<minio.version>8.5.7</minio.version>
+		<pdfbox.version>3.0.1</pdfbox.version>
+		<qrgen.version>3.0.1</qrgen.version>
 	</properties>
 
 	<dependencyManagement>
@@ -45,6 +48,21 @@
 				<version>${spring-cloud.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>io.minio</groupId>
+				<artifactId>minio</artifactId>
+				<version>${minio.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>pdfbox</artifactId>
+				<version>${pdfbox.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.github.kenglxn.QRGen</groupId>
+				<artifactId>javase</artifactId>
+				<version>${qrgen.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
