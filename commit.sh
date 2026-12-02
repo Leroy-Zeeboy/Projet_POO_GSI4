@@ -4,7 +4,7 @@ Branch=$1
 
 echo "$Branch"
 if [ -z "$2"];then
-	echo "Veuillez entrer la description du commit"
+	echo "Erreur: Veuiller entrer la description du commit"
 	exit 1
 fi
 
