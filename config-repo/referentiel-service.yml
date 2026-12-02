@@ -1,0 +1,21 @@
+# referentiel-service configuration propre
+server:
+  port: 8088
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:etatcivil}
+    username: ${POSTGRES_USER:etatcivil}
+    password: ${POSTGRES_PASSWORD:etatcivil}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: referentiel-service
+
+topics:
+  referentiels: sujet-referentiels

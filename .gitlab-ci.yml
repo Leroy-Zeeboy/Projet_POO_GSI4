@@ -1,7 +1,18 @@
 stages:
   - verify
 
+variables:
+  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
+  MAVEN_OPTS: "-Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository"
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .m2/repository/
+    - target/
+
 verify:
   image: maven:3.9-eclipse-temurin-21
+  stage: verify
   script:
-    - mvn -B verify
+    - mvn $MAVEN_CLI_OPTS verify

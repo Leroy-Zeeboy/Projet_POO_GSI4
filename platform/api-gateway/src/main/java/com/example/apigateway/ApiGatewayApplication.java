@@ -1,0 +1,39 @@
+package com.example.apigateway;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.context.annotation.Bean;
+
+@SpringBootApplication
+@EnableDiscoveryClient
+public class ApiGatewayApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(ApiGatewayApplication.class, args);
+    }
+
+    @Bean
+    public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
+        return builder.routes()
+                .route("actes", r -> r.path("/api/actes/**")
+                        .uri("lb://acte-service"))
+                .route("citoyens", r -> r.path("/api/citoyens/**")
+                        .uri("lb://citoyen-service"))
+                .route("declarations", r -> r.path("/api/declarations/**")
+                        .uri("lb://declaration-service"))
+                .route("documents", r -> r.path("/api/documents/**")
+                        .uri("lb://document-service"))
+                .route("paiements", r -> r.path("/api/paiements/**")
+                        .uri("lb://paiement-service"))
+                .route("verifications", r -> r.path("/api/verifications/**")
+                        .uri("lb://verification-service"))
+                .route("audit", r -> r.path("/api/audit/**")
+                        .uri("lb://audit-service"))
+                .route("referentiels", r -> r.path("/api/referentiels/**")
+                        .uri("lb://referentiel-service"))
+                .build();
+    }
+}

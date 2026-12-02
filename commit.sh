@@ -16,4 +16,3 @@ Commit=$2
 git add .
 git commit -m "$Commit"
 git push -u origin $branch
-git push --mirror

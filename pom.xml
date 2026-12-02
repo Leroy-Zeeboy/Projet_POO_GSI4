@@ -28,6 +28,8 @@
 		<module>services/paiement-service</module>
 		<module>services/verification-service</module>
 		<module>services/audit-service</module>
+		<module>services/referentiel-service</module>
+		<module>services/notification-service</module>
 	</modules>
 
 	<properties>

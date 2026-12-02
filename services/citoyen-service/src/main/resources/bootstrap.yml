@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: citoyen-service
+  config:
+    import: "optional:configserver:"
