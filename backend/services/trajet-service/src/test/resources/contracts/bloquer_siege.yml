@@ -1,0 +1,17 @@
+description: Contrat REST de blocage temporaire de siege (reservation -> trajet)
+request:
+  method: POST
+  url: /api/v1/departs/11111111-1111-1111-1111-111111111111/sieges/12/bloquer
+  headers:
+    Content-Type: application/json
+  body:
+    reservationId: 22222222-2222-2222-2222-222222222222
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    departId: 11111111-1111-1111-1111-111111111111
+    siegeNumero: 12
+    reservationId: 22222222-2222-2222-2222-222222222222
+    expireAt: "2026-12-24T08:10:00Z"
