@@ -1,0 +1,168 @@
+# ==========================================
+# VoyageCam - pipeline GitLab CI (role C)
+# Tranche 0 : validation + build + tests.
+# Chaque job ne s'active que si la partie concernee existe dans le depot
+# (backend/pom.xml, web/package.json, mobile/pubspec.yaml...).
+# Qualite, securite, images Docker et deploiement : ajoutes aux tranches suivantes.
+# ==========================================
+
+stages:
+  - validate
+  - build
+  - test
+
+# Une seule pipeline par changement : sur les merge requests, develop, main et les tags
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "-B -ntp"
+
+# ==========================================
+# VALIDATE
+# ==========================================
+
+# Commits conventionnels (charte 6.3) : type(portee): message
+validate:commits:
+  stage: validate
+  image: alpine/git:latest
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - |
+      git log --no-merges --format='%s' "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME..HEAD" > /tmp/commits.txt
+      cat /tmp/commits.txt
+      if grep -vqE '^(feat|fix|test|refactor|docs|chore|ci)(\([a-z0-9-]+\))?: .+' /tmp/commits.txt; then
+        echo "Commit(s) hors format :"
+        grep -vE '^(feat|fix|test|refactor|docs|chore|ci)(\([a-z0-9-]+\))?: .+' /tmp/commits.txt
+        echo "Format attendu : type(portee): message (charte 6.3)"
+        exit 1
+      fi
+      echo "Tous les commits respectent le format conventionnel"
+
+# Infrastructure : docker-compose valide et fichiers JSON lisibles
+validate:infra:
+  stage: validate
+  image: docker:27-cli
+  rules:
+    - exists:
+        - infra/docker-compose.yml
+  script:
+    - apk add --no-cache jq > /dev/null
+    - docker compose -f infra/docker-compose.yml config -q
+    - jq empty infra/keycloak/realm-export.json
+    - jq empty infra/rabbitmq/definitions.json
+    - echo "Infrastructure valide"
+
+# ==========================================
+# BACKEND (A - Koji, et services legers de C)
+# ==========================================
+
+backend:build:
+  stage: build
+  image: maven:3.9-eclipse-temurin-21
+  rules:
+    - exists:
+        - backend/pom.xml
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths:
+      - .m2/repository/
+  script:
+    - mvn $MAVEN_CLI_OPTS -f backend/pom.xml clean compile -DskipTests
+
+# Tests + couverture JaCoCo (le seuil de 80 % est verifie par le POM parent : jacoco:check)
+backend:test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-21
+  needs: ["backend:build"]
+  rules:
+    - exists:
+        - backend/pom.xml
+  # Docker-in-Docker pour Testcontainers (PostgreSQL, Redis, Kafka dans les tests)
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    TESTCONTAINERS_HOST_OVERRIDE: "docker"
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths:
+      - .m2/repository/
+    policy: pull
+  script:
+    - mvn $MAVEN_CLI_OPTS -f backend/pom.xml verify
+    # Affiche la couverture totale des lignes (lue par GitLab via "coverage")
+    - |
+      find backend -path '*/site/jacoco/jacoco.csv' -exec tail -n +2 {} \; \
+        | awk -F, '{m+=$8; c+=$9} END { if (m+c>0) printf("Couverture totale (lignes) : %.1f%%\n", 100*c/(m+c)) }'
+  coverage: '/Couverture totale \(lignes\) : (\d+\.\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - backend/**/target/surefire-reports/TEST-*.xml
+        - backend/**/target/failsafe-reports/TEST-*.xml
+    paths:
+      - backend/**/target/site/jacoco/
+    expire_in: 1 week
+
+# ==========================================
+# WEB (B) - s'active quand web/package.json existe
+# ==========================================
+
+web:build:
+  stage: build
+  image: node:20-alpine
+  rules:
+    - exists:
+        - web/package.json
+  cache:
+    key: npm-$CI_COMMIT_REF_SLUG
+    paths:
+      - web/node_modules/
+  script:
+    - cd web
+    - npm ci
+    - npm run build
+
+web:test:
+  stage: test
+  image: node:20-alpine
+  needs: ["web:build"]
+  rules:
+    - exists:
+        - web/package.json
+  cache:
+    key: npm-$CI_COMMIT_REF_SLUG
+    paths:
+      - web/node_modules/
+    policy: pull
+  script:
+    - cd web
+    - npm ci
+    - npm test -- --run
+
+# ==========================================
+# MOBILE (B) - s'active quand mobile/pubspec.yaml existe
+# ==========================================
+
+mobile:test:
+  stage: test
+  image: ghcr.io/cirruslabs/flutter:stable
+  needs: []
+  rules:
+    - exists:
+        - mobile/pubspec.yaml
+  script:
+    - cd mobile
+    - flutter pub get
+    - flutter analyze --no-fatal-infos
+    - flutter test
