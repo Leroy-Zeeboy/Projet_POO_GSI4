@@ -5,7 +5,7 @@ spring:
     config:
       server:
         git:
-          uri: file:///home/ntp/Documents/Gsi/73/731-programmation-objet/tp/EtatCivilPlus/config-repo
+          uri: ../../config-repo
           default-label: main
 
 server:

@@ -1,9 +1,9 @@
-package com.example.acteservice.controller;
+package com.example.etatCivilPlus.acte.controller;
 
-import com.example.acteservice.dto.ActeDTO;
-import com.example.acteservice.dto.ActeRequest;
-import com.example.acteservice.model.Acte;
-import com.example.acteservice.repository.ActeRepository;
+import com.example.etatCivilPlus.acte.dto.ActeDTO;
+import com.example.etatCivilPlus.acte.dto.ActeRequest;
+import com.example.etatCivilPlus.acte.model.*;
+import com.example.etatCivilPlus.acte.repository.ActeRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

@@ -1,6 +1,6 @@
-package com.example.documentservice.repository;
+package com.example.etatCivilPlus.document.repository;
 
-import com.example.documentservice.model.Document;
+import com.example.etatCivilPlus.document.model.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

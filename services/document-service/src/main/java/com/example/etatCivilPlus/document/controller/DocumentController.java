@@ -1,9 +1,9 @@
-package com.example.documentservice.controller;
+package com.example.etatCivilPlus.document.controller;
 
-import com.example.documentservice.dto.DocumentDTO;
-import com.example.documentservice.dto.DocumentRequest;
-import com.example.documentservice.model.Document;
-import com.example.documentservice.repository.DocumentRepository;
+import com.example.etatCivilPlus.document.dto.DocumentDTO;
+import com.example.etatCivilPlus.document.dto.DocumentRequest;
+import com.example.etatCivilPlus.document.model.*;
+import com.example.etatCivilPlus.document.repository.DocumentRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

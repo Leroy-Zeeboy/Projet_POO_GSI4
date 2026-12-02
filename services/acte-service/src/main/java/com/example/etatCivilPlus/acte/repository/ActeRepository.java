@@ -1,6 +1,6 @@
-package com.example.acteservice.repository;
+package com.example.etatCivilPlus.acte.repository;
 
-import com.example.acteservice.model.Acte;
+import com.example.etatCivilPlus.acte.model.Acte;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

@@ -1,4 +1,4 @@
-package com.example.acteservice.model;
+package com.example.etatCivilPlus.document.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -7,22 +7,22 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "actes")
-public class Acte {
+@Table(name = "documents")
+public class Document {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Le type d'acte est obligatoire")
+    @NotBlank(message = "Le type de document est obligatoire")
     @Column(nullable = false)
     private String type;
 
-    @NotBlank(message = "Le numéro d'acte est obligatoire")
+    @NotBlank(message = "Le numéro de document est obligatoire")
     @Column(nullable = false, unique = true)
     private String numero;
 
-    @NotNull(message = "La date d'acte est obligatoire")
+    @NotNull(message = "La date du document est obligatoire")
     @Column(nullable = false)
     private LocalDate date;
 
@@ -30,8 +30,14 @@ public class Acte {
     @Column(nullable = false)
     private String citoyenId;
 
-    @Column(length = 4000)
-    private String contenu;
+    @Column(nullable = false)
+    private String cheminFichier;
+
+    @Column(nullable = false)
+    private Long taille;
+
+    @Column(nullable = false, length = 100)
+    private String mimeType;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -39,18 +45,19 @@ public class Acte {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // Constructors
-    public Acte() {}
+    public Document() {}
 
-    public Acte(String type, String numero, LocalDate date, String citoyenId, String contenu) {
+    public Document(String type, String numero, LocalDate date, String citoyenId,
+                    String cheminFichier, Long taille, String mimeType) {
         this.type = type;
         this.numero = numero;
         this.date = date;
         this.citoyenId = citoyenId;
-        this.contenu = contenu;
+        this.cheminFichier = cheminFichier;
+        this.taille = taille;
+        this.mimeType = mimeType;
     }
 
-    // Getters and Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -66,8 +73,14 @@ public class Acte {
     public String getCitoyenId() { return citoyenId; }
     public void setCitoyenId(String citoyenId) { this.citoyenId = citoyenId; }
 
-    public String getContenu() { return contenu; }
-    public void setContenu(String contenu) { this.contenu = contenu; }
+    public String getCheminFichier() { return cheminFichier; }
+    public void setCheminFichier(String cheminFichier) { this.cheminFichier = cheminFichier; }
+
+    public Long getTaille() { return taille; }
+    public void setTaille(Long taille) { this.taille = taille; }
+
+    public String getMimeType() { return mimeType; }
+    public void setMimeType(String mimeType) { this.mimeType = mimeType; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
