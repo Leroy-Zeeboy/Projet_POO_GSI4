@@ -1,0 +1,510 @@
+# ==========================================
+# VoyageCam - GitLab CI/CD Pipeline
+# Géré par Bill (C - DevOps)
+# ==========================================
+
+stages:
+  - validate
+  - build
+  - test
+  - quality
+  - security
+  - docker
+  - deploy-test
+  - deploy-prod
+
+# ==========================================
+# Variables globales
+# ==========================================
+variables:
+  # Docker
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_DRIVER: overlay2
+  DOCKER_HOST: tcp://docker:2376
+
+  # Maven
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  MAVEN_CLI_OPTS: "-B --fail-at-end"
+
+  # Node
+  NODE_VERSION: "20"
+  NPM_CONFIG_CACHE: ".npm"
+
+  # Flutter
+  FLUTTER_VERSION: "3.24.0"
+
+  # SonarQube
+  SONAR_SCANNER_VERSION: "5.0.1"
+
+# ==========================================
+# Cache & Artifacts
+# ==========================================
+cache:
+  key: "${CI_COMMIT_REF_SLUG}"
+  paths:
+    - .m2/repository/
+    - .npm/
+    - web/node_modules/
+    - mobile/.pub-cache/
+  policy: pull-push
+
+# ==========================================
+# Before Script (commun)
+# ==========================================
+before_script:
+  - echo "Pipeline started for $CI_COMMIT_REF_NAME"
+  - echo "Commit: $CI_COMMIT_SHA"
+
+# ==========================================
+# STAGE 1: VALIDATE
+# ==========================================
+validate:commitlint:
+  stage: validate
+  image: node:20-alpine
+  script:
+    - npm install -g @commitlint/cli @commitlint/config-conventional
+    - echo "$CI_COMMIT_MESSAGE" | commitlint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+validate:openapi:
+  stage: validate
+  image: node:20-alpine
+  script:
+    - npm install -g @redocly/openapi-cli
+    - redocly lint docs/api/*.yaml
+  rules:
+    - changes:
+        - docs/api/*.yaml
+
+# ==========================================
+# STAGE 2: BUILD
+# ==========================================
+# Backend Build (Koji - A)
+backend:build:
+  stage: build
+  image: maven:3.9-eclipse-temurin-21
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    POSTGRES_USER: voyagecam
+    POSTGRES_PASSWORD: voyagecam_dev
+    POSTGRES_DB: test_db
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS clean compile -DskipTests
+  artifacts:
+    paths:
+      - backend/**/target/*.jar
+    expire_in: 1 hour
+  rules:
+    - changes:
+        - backend/**/*
+      when: always
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# Web Build (Toi - B)
+web:build:
+  stage: build
+  image: node:20-alpine
+  cache:
+    key: "web-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - web/node_modules/
+      - web/.npm/
+    policy: pull-push
+  script:
+    - cd web
+    - npm ci --prefer-offline
+    - npm run build
+  artifacts:
+    paths:
+      - web/.output/
+    expire_in: 1 hour
+  rules:
+    - changes:
+        - web/**/*
+      when: always
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# Mobile Build (Toi - B)
+mobile:build:
+  stage: build
+  image: cirrusci/flutter:3.24
+  cache:
+    key: "mobile-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - mobile/.pub-cache/
+    policy: pull-push
+  script:
+    - cd mobile
+    - flutter pub get
+    - flutter analyze
+    - flutter build apk --debug
+    - flutter build web --release
+  artifacts:
+    paths:
+      - mobile/build/app/outputs/flutter-apk/*.apk
+      - mobile/build/web/
+    expire_in: 1 hour
+  rules:
+    - changes:
+        - mobile/**/*
+      when: always
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# ==========================================
+# STAGE 3: TEST
+# ==========================================
+# Backend Tests (Koji - A)
+backend:test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-21
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+    - name: confluentinc/cp-kafka:7.6.0
+      alias: kafka
+    - name: rabbitmq:3.13-management-alpine
+      alias: rabbitmq
+  variables:
+    POSTGRES_USER: voyagecam
+    POSTGRES_PASSWORD: voyagecam_dev
+    POSTGRES_DB: test_db
+  script:
+    - cd backend
+    - mvn $MAVEN_CLI_OPTS verify -DskipITs=false
+  coverage: '/Total.*?(\d+\.\d+)%/'
+  artifacts:
+    reports:
+      junit:
+        - backend/**/target/surefire-reports/*.xml
+        - backend/**/target/failsafe-reports/*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: backend/**/target/site/jacoco/jacoco.xml
+    expire_in: 1 week
+  rules:
+    - changes:
+        - backend/**/*
+      when: always
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# Web Unit Tests (Toi - B)
+web:test:unit:
+  stage: test
+  image: node:20-alpine
+  cache:
+    key: "web-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - web/node_modules/
+    policy: pull
+  script:
+    - cd web
+    - npm ci --prefer-offline
+    - npm run test:unit -- --run --reporter=junit --outputFile=junit.xml
+  coverage: '/All files.*?(\d+\.\d+)%/'
+  artifacts:
+    reports:
+      junit: web/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: web/coverage/cobertura-coverage.xml
+    expire_in: 1 week
+  rules:
+    - changes:
+        - web/**/*
+      when: always
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# Web E2E Tests (Toi - B)
+web:test:e2e:
+  stage: test
+  image: cypress/browsers:node-20.11.1-chrome-120.0.6099.109-1-ff-121.0.1-edge-120.0.2210.61-1
+  cache:
+    key: "web-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - web/node_modules/
+    policy: pull
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    CYPRESS_BASE_URL: "http://localhost:3000"
+    CYPRESS_API_BASE_URL: "http://host.docker.internal:8080/api/v1"
+  script:
+    - cd web
+    - npm ci --prefer-offline
+    - npm run build
+    - npm run preview -- --port 3000 &
+    - sleep 10
+    - npm run test:e2e -- --reporter junit --reporter-options mochaFile=cypress-results.xml
+  artifacts:
+    when: always
+    reports:
+      junit: web/cypress-results.xml
+    paths:
+      - web/cypress/videos/
+      - web/cypress/screenshots/
+    expire_in: 1 week
+  rules:
+    - changes:
+        - web/**/*
+      when: manual  # E2E tests can be slow, run manually or on schedule
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# Mobile Tests (Toi - B)
+mobile:test:
+  stage: test
+  image: cirrusci/flutter:3.24
+  cache:
+    key: "mobile-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - mobile/.pub-cache/
+    policy: pull
+  script:
+    - cd mobile
+    - flutter pub get
+    - flutter test --coverage --machine > test_results.json
+    - flutter test integration_test/app_test.dart
+  coverage: '/^LF:\d+ LH:(\d+)/'
+  artifacts:
+    reports:
+      junit: mobile/test_results.json
+      coverage_report:
+        coverage_format: cobertura
+        path: mobile/coverage/cobertura.xml
+    expire_in: 1 week
+  rules:
+    - changes:
+        - mobile/**/*
+      when: always
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# ==========================================
+# STAGE 4: QUALITY
+# ==========================================
+# SonarQube (Bill - C)
+sonarqube:
+  stage: quality
+  image: sonarsource/sonar-scanner-cli:5.0
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+    policy: pull-push
+  script:
+    - sonar-scanner
+      -Dsonar.projectKey=voyagecam
+      -Dsonar.sources=backend/src,web/app,mobile/lib
+      -Dsonar.tests=backend/src/test,web/tests,mobile/test
+      -Dsonar.java.binaries=backend/**/target/classes
+      -Dsonar.javascript.lcov.reportPaths=web/coverage/lcov.info
+      -Dsonar.dart.flutterCoveragePaths=mobile/coverage/lcov.info
+  allow_failure: false
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# ==========================================
+# STAGE 5: SECURITY
+# ==========================================
+# Dependency Check (OWASP)
+dependency-check:
+  stage: security
+  image: owasp/dependency-check:latest
+  script:
+    - dependency-check.sh --project "VoyageCam" --scan . --format "ALL" --out "."
+  artifacts:
+    when: always
+    paths:
+      - dependency-check-report.*
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# Container Scan (Trivy)
+trivy:
+  stage: security
+  image: aquasec/trivy:latest
+  script:
+    - trivy fs --severity HIGH,CRITICAL --format template --template "@contrib/junit.tpl" -o trivy-report.xml .
+    - trivy fs --severity HIGH,CRITICAL --format json -o trivy-report.json .
+  artifacts:
+    when: always
+    reports:
+      junit: trivy-report.xml
+    paths:
+      - trivy-report.json
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# OWASP ZAP Scan
+zap:
+  stage: security
+  image: owasp/zap2docker-stable:latest
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    ZAP_HOST: "localhost"
+    ZAP_PORT: "8080"
+  script:
+    - zap-baseline.py -t http://host.docker.internal:3000 -r zap-report.html
+  artifacts:
+    when: always
+    paths:
+      - zap-report.html
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+# ==========================================
+# STAGE 6: DOCKER
+# ==========================================
+docker:build:
+  stage: docker
+  image: docker:24-dind
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+    # Build backend services
+    - cd backend && for service in platform/* services/*; do docker build -t $CI_REGISTRY_IMAGE/$service:$CI_COMMIT_SHORT_SHA $service; done
+    # Build web
+    - cd ../web && docker build -t $CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHORT_SHA .
+    # Build mobile (web artifact)
+    - cd ../mobile && docker build -t $CI_REGISTRY_IMAGE/mobile-web:$CI_COMMIT_SHORT_SHA .
+    # Push
+    - docker push $CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHORT_SHA
+    - docker push $CI_REGISTRY_IMAGE/mobile-web:$CI_COMMIT_SHORT_SHA
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# ==========================================
+# STAGE 7: DEPLOY TEST
+# ==========================================
+deploy:test:
+  stage: deploy-test
+  image: bitnami/kubectl:latest
+  environment:
+    name: test
+    url: https://test.voyagecam.local
+  script:
+    - kubectl config use-context test-cluster
+    - kubectl set image deployment/voyagecam-web voyagecam-web=$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHORT_SHA -n voyagecam-test
+    - kubectl set image deployment/voyagecam-mobile-web voyagecam-mobile-web=$CI_REGISTRY_IMAGE/mobile-web:$CI_COMMIT_SHORT_SHA -n voyagecam-test
+    - kubectl rollout status deployment/voyagecam-web -n voyagecam-test --timeout=300s
+    - kubectl rollout status deployment/voyagecam-mobile-web -n voyagecam-test --timeout=300s
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# Review Apps (par Merge Request)
+review:app:
+  stage: deploy-test
+  image: bitnami/kubectl:latest
+  environment:
+    name: review/$CI_MERGE_REQUEST_IID
+    url: https://review-$CI_MERGE_REQUEST_IID.voyagecam.local
+    on_stop: stop:review:app
+  script:
+    - kubectl config use-context test-cluster
+    - kubectl create namespace review-$CI_MERGE_REQUEST_IID || true
+    - kubectl apply -f k8s/review/ -n review-$CI_MERGE_REQUEST_IID
+    - kubectl set image deployment/voyagecam-web voyagecam-web=$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHORT_SHA -n review-$CI_MERGE_REQUEST_IID
+    - kubectl rollout status deployment/voyagecam-web -n review-$CI_MERGE_REQUEST_IID --timeout=300s
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+stop:review:app:
+  stage: deploy-test
+  image: bitnami/kubectl:latest
+  environment:
+    name: review/$CI_MERGE_REQUEST_IID
+    action: stop
+  script:
+    - kubectl delete namespace review-$CI_MERGE_REQUEST_IID --ignore-not-found=true
+  when: manual
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# ==========================================
+# STAGE 8: DEPLOY PROD (Blue/Green)
+# ==========================================
+deploy:prod:
+  stage: deploy-prod
+  image: bitnami/kubectl:latest
+  environment:
+    name: production
+    url: https://voyagecam.local
+  when: manual
+  script:
+    - echo "Blue/Green deployment to production"
+    - kubectl config use-context prod-cluster
+    - kubectl apply -f k8s/prod/blue-green/ -n voyagecam-prod
+    - kubectl rollout status deployment/voyagecam-web-blue -n voyagecam-prod --timeout=300s
+    - kubectl rollout status deployment/voyagecam-web-green -n voyagecam-prod --timeout=300s
+    - echo "Switch traffic to new version"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+
+# ==========================================
+# PERFORMANCE TESTS (k6)
+# ==========================================
+k6:load-test:
+  stage: test
+  image: grafana/k6:latest
+  script:
+    - k6 run --vus 300 --duration 5m k6/scenarios/reservation-load.js
+  artifacts:
+    when: always
+    paths:
+      - k6-results.json
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: manual
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+# ==========================================
+# NOTIFICATIONS
+# ==========================================
+notify:success:
+  stage: deploy-prod
+  image: alpine:latest
+  script:
+    - apk add --no-cache curl
+    - curl -X POST "$SLACK_WEBHOOK_URL" -H 'Content-type: application/json' --data '{"text":"✅ Pipeline success: '$CI_PROJECT_NAME' '$CI_COMMIT_REF_NAME' ('$CI_COMMIT_SHORT_SHA')"}'
+  when: on_success
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+
+notify:failure:
+  stage: deploy-prod
+  image: alpine:latest
+  script:
+    - apk add --no-cache curl
+    - curl -X POST "$SLACK_WEBHOOK_URL" -H 'Content-type: application/json' --data '{"text":"❌ Pipeline failed: '$CI_PROJECT_NAME' '$CI_COMMIT_REF_NAME' ('$CI_COMMIT_SHORT_SHA')"}'
+  when: on_failure
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"

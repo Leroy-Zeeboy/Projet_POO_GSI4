@@ -1,10 +1,58 @@
-/docs/                                      @Urich_Yamdjieu
-/README.md                                  @Urich_Yamdjieu
-/infra/                                     @membreC
-/.gitlab-ci.yml                             @membreC
-/backend/                                   @Urich_Yamdjieu
-/backend/services/notification-service/     @membreC
-/backend/services/geolocalisation-service/  @membreC
-/backend/services/colis-service/            @membreC
-/web/                                       @membreB
-/mobile/                                    @membreB
+# CODEOWNERS - VoyageCam
+# Ces règles définissent qui est responsable de reviewer les changements
+# Format: chemin @utilisateur
+
+# ==========================================
+# Documentation & Charte (équipe entière)
+# ==========================================
+/docs/                    @Koji @B @Bill
+README.md                 @Koji @B @Bill
+CHARTE.md                 @Koji @B @Bill
+
+# ==========================================
+# Infrastructure (Bill - DevOps)
+# ==========================================
+/infra/                   @Bill
+/docker-compose*.yml      @Bill
+/.gitlab-ci.yml           @Bill
+
+# ==========================================
+# Backend (Koji - Architecte + Backend)
+# ==========================================
+/backend/                 @Koji
+/backend/pom.xml          @Koji
+/backend/platform/        @Koji
+/backend/services/        @Koji
+
+# ==========================================
+# Web Frontend (B - Frontend + Mobile)
+# ==========================================
+/web/                     @B
+/web/package.json         @B
+/web/nuxt.config.ts       @B
+/web/app/                 @B
+/web/tests/               @B
+/web/vitest.config.ts     @B
+/web/cypress.config.ts    @B
+
+# ==========================================
+# Mobile (B - Frontend + Mobile)
+# ==========================================
+/mobile/                  @B
+/mobile/pubspec.yaml      @B
+/mobile/lib/              @B
+/mobile/test/             @B
+/mobile/integration_test/ @B
+
+# ==========================================
+# Configuration partagée (tous)
+# ==========================================
+/.nvmrc                   @Koji @B @Bill
+/.gitignore               @Koji @B @Bill
+/.gitattributes           @Koji @B @Bill
+
+# ==========================================
+# Fichiers de configuration critiques (tous notifiés)
+# ==========================================
+/.github/                 @Koji @B @Bill
+/.gitlab/                 @Koji @B @Bill

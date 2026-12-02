@@ -1,0 +1,52 @@
+{
+  "name": "voyagecam-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint . --ext .vue,.js,.ts --fix",
+    "format": "prettier --write .",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test:e2e": "cypress run",
+    "test:e2e:open": "cypress open",
+    "typecheck": "nuxt typecheck",
+    "generate:api": "openapi-typescript ../docs/api/trajet.yaml -o ./app/utils/api/trajet.ts && openapi-typescript ../docs/api/reservation.yaml -o ./app/utils/api/reservation.ts && openapi-typescript ../docs/api/agence.yaml -o ./app/utils/api/agence.ts && openapi-typescript ../docs/api/paiement.yaml -o ./app/utils/api/paiement.ts && openapi-typescript ../docs/api/embarquement.yaml -o ./app/utils/api/embarquement.ts",
+    "mock:api": "prism mock ../docs/api/trajet.yaml ../docs/api/reservation.yaml ../docs/api/agence.yaml ../docs/api/paiement.yaml ../docs/api/embarquement.yaml -p 4010"
+  },
+  "dependencies": {
+    "@nuxtjs/tailwindcss": "^6.12.1",
+    "@pinia/nuxt": "^0.5.1",
+    "@vueuse/core": "^10.11.0",
+    "axios": "^1.7.2",
+    "keycloak-js": "^26.0.7",
+    "leaflet": "^1.9.4",
+    "nuxt": "^3.11.2",
+    "pinia": "^2.1.7",
+    "vue-router": "^4.4.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@nuxt/eslint-config": "^0.3.13",
+    "@stoplight/prism-cli": "^5.7.1",
+    "@types/leaflet": "^1.9.12",
+    "@types/node": "^20.14.2",
+    "@vitest/coverage-v8": "^1.6.1",
+    "@vue/test-utils": "^2.4.6",
+    "cypress": "^13.12.0",
+    "eslint": "^8.57.0",
+    "jsdom": "^31.0.1",
+    "openapi-typescript": "^6.7.5",
+    "prettier": "^3.3.2",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "npm@10.5.0"
+}

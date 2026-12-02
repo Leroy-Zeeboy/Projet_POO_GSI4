@@ -1,31 +1,56 @@
-# Java / Maven
-target/
-*.jar
-*.war
-*.class
-.mvn/timing.properties
-
-# Node / Vue / Nuxt
+# Dependencies
 node_modules/
-.nuxt/
-.output/
+.pnp
+.pnp.js
+
+# Build outputs
 dist/
-.env
-.env.*
-!.env.example
-
-# Flutter / Dart
-.dart_tool/
-.packages
 build/
-.flutter-plugins
-.flutter-plugins-dependencies
-*.iml
+.nuxt/
+.turbo/
+.next/
+out/
 
-# IDE & OS
+# IDE
 .idea/
 .vscode/
 *.swp
+*.swo
+
+# OS
 .DS_Store
 Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Mobile
+mobile/.dart_tool/
+mobile/build/
+mobile/.packages
+mobile/*.dart.js
+mobile/coverage/
+
+# Dart/Flutter
+.dart_tool/
+.packages
+*.dart.js
+*.dart.js.map
+flutter_*.log
+
+# Misc
+*.pem
+.vercel
+.netlify
