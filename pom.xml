@@ -64,6 +64,11 @@
 				<artifactId>javase</artifactId>
 				<version>${qrgen.version}</version>
 			</dependency>
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-starter-contract-verifier</artifactId>
+				<scope>test</scope>
+			</dependency>
 		</dependencies>
 	</dependencyManagement>
 </project>

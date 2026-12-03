@@ -1,4 +1,4 @@
-package com.example.documentservice.dto;
+package com.example.etatCivilPlus.document.dto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
