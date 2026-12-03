@@ -16,7 +16,8 @@
     "test:e2e:open": "cypress open",
     "typecheck": "nuxt typecheck",
     "generate:api": "openapi-typescript ../docs/api/voyagecam-openapi.yaml -o ./app/utils/api/voyagecam.ts",
-    "mock:api": "prism mock ../docs/api/voyagecam-openapi.yaml -p 4010"
+    "mock:api": "prism mock ../docs/api/voyagecam-openapi.yaml -p 4010",
+    "test": "vitest"
   },
   "dependencies": {
     "@nuxtjs/tailwindcss": "^6.12.1",
