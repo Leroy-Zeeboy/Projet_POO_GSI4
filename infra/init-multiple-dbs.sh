@@ -1,6 +1,7 @@
 #!/bin/bash
-# Script to create multiple databases in PostgreSQL
-# Usage: POSTGRES_MULTIPLE_DATABASES=db1,db2,db3
+# Cree une base + un utilisateur par service (charte section 4)
+# Usage : POSTGRES_MULTIPLE_DATABASES=db1,db2,db3
+# Utilisateur = nom de la base, mot de passe = nom de la base (dev uniquement)
 
 set -e
 set -u
@@ -10,7 +11,7 @@ function create_user_and_database() {
     echo "Creating user and database '$database'"
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
         CREATE USER $database WITH PASSWORD '$database';
-        CREATE DATABASE $database;
+        CREATE DATABASE $database OWNER $database;
         GRANT ALL PRIVILEGES ON DATABASE $database TO $database;
 EOSQL
 }

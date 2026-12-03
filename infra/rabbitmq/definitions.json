@@ -6,9 +6,11 @@
   "users": [
     {
       "name": "voyagecam",
-      "password_hash": "N9nxI6ZXNwmyVJmJUu6jX9gvB5QgTqKwD2JhKs2pLxwQx5xQ",
+      "password_hash": "VUyvauCeAlm9AxdTIOnHMaGRIg1BEv/ounLbIFNmBLf3v4Bi",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
-      "tags": ["administrator"]
+      "tags": [
+        "administrator"
+      ]
     }
   ],
   "vhosts": [
@@ -33,19 +35,7 @@
       "value": "voyagecam-cluster"
     }
   ],
-  "policies": [
-    {
-      "vhost": "voyagecam",
-      "name": "ha-policy",
-      "pattern": "^ha\\.",
-      "apply-to": "all",
-      "definition": {
-        "ha-mode": "all",
-        "ha-sync-mode": "automatic"
-      },
-      "priority": 1
-    }
-  ],
+  "policies": [],
   "queues": [
     {
       "name": "siege.expiration",
