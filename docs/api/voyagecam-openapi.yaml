@@ -6,103 +6,560 @@ info:
 servers:
   - url: http://localhost:8080
     description: API Gateway locale
+security:
+  - bearerAuth: []
+tags:
+  - name: Agences et lignes
+  - name: Départs
+  - name: Réservations et billets
+  - name: Paiements
+  - name: Embarquement
+
 paths:
   /api/v1/agences:
     get:
+      tags: [Agences et lignes]
+      operationId: listerAgences
       summary: Lister les agences
+      security: []
       responses:
-        '200': { description: Liste des agences }
+        '200':
+          description: Liste des agences
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Agence' } } } }
+        default: { $ref: '#/components/responses/Erreur' }
     post:
+      tags: [Agences et lignes]
+      operationId: creerAgence
+      description: 'Rôles : ADMIN_AGENCE, SUPER_ADMIN'
       summary: Créer une agence (ADMIN_AGENCE)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreerAgenceRequest' } } }
       responses:
-        '201': { description: Agence créée }
+        '201':
+          description: Agence créée
+          headers: { Location: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Agence' } } }
+        '400': { $ref: '#/components/responses/Erreur' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/lignes:
     post:
+      tags: [Agences et lignes]
+      operationId: creerLigne
+      description: 'Rôles : ADMIN_AGENCE, SUPER_ADMIN'
       summary: Créer une ligne et ses tarifs (ADMIN_AGENCE)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreerLigneRequest' } } }
       responses:
-        '201': { description: Ligne créée }
+        '201':
+          description: Ligne créée
+          headers: { Location: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ligne' } } }
+        '400': { $ref: '#/components/responses/Erreur' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/lignes/{ligneId}/tarifs:
     get:
+      tags: [Agences et lignes]
+      operationId: calculerTarif
       summary: Calculer le tarif selon classe et catégorie
       parameters:
         - { name: ligneId, in: path, required: true, schema: { type: string, format: uuid } }
-        - { name: classe, in: query, required: true, schema: { type: string, enum: [CLASSIQUE, VIP] } }
-        - { name: categorie, in: query, required: true, schema: { type: string, enum: [ADULTE, ENFANT] } }
+        - { name: classe, in: query, required: true, schema: { $ref: '#/components/schemas/ClasseBus' } }
+        - { name: categorie, in: query, required: true, schema: { $ref: '#/components/schemas/CategoriePassager' } }
       responses:
-        '200': { description: Montant FCFA calculé }
+        '200':
+          description: Montant FCFA calculé
+          content: { application/json: { schema: { $ref: '#/components/schemas/TarifCalculeResponse' } } }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/departs:
     get:
+      tags: [Départs]
+      operationId: rechercherDeparts
       summary: Recherche publique de départs
+      security: []
       parameters:
         - { name: villeDepart, in: query, required: true, schema: { type: string } }
         - { name: villeArrivee, in: query, required: true, schema: { type: string } }
       responses:
-        '200': { description: Départs disponibles }
+        '200':
+          description: Départs disponibles
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Depart' } } } }
+        default: { $ref: '#/components/responses/Erreur' }
     post:
+      tags: [Départs]
+      operationId: creerDepart
+      description: 'Rôles : ADMIN_AGENCE, SUPER_ADMIN'
       summary: Créer un départ (ADMIN_AGENCE)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreerDepartRequest' } } }
       responses:
-        '201': { description: Départ créé }
+        '201':
+          description: Départ créé
+          headers: { Location: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Depart' } } }
+        '400': { $ref: '#/components/responses/Erreur' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/departs/{departId}/sieges/{numero}/bloquer:
     post:
+      tags: [Départs]
+      operationId: bloquerSiege
       summary: Bloquer temporairement un siège (10 min Redis)
       parameters:
-        - { name: departId, in: path, required: true, schema: { type: string, format: uuid } }
-        - { name: numero, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/DepartId' }
+        - { name: numero, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BloquerSiegeRequest' } } }
       responses:
-        '200': { description: Siège bloqué }
-        '409': { description: SIEGE_DEJA_BLOQUE ou DEPART_FERME }
+        '200':
+          description: Siège bloqué
+          content: { application/json: { schema: { $ref: '#/components/schemas/BlocageSiegeResponse' } } }
+        '400': { $ref: '#/components/responses/Erreur' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
+  /api/v1/departs/{departId}/sieges/{numero}/confirmer:
+    post:
+      tags: [Départs]
+      operationId: confirmerSiege
+      summary: Confirmer la vente d'un siège
+      parameters:
+        - { $ref: '#/components/parameters/DepartId' }
+        - { name: numero, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '204': { description: Siège confirmé }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/reservations:
     post:
+      tags: [Réservations et billets]
+      operationId: creerReservation
       summary: Créer une réservation en attente de paiement
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreerReservationRequest' } } }
       responses:
-        '201': { description: Réservation créée }
+        '201':
+          description: Réservation créée
+          headers: { Location: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } }
+        '400': { $ref: '#/components/responses/Erreur' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/reservations/{id}:
     get:
+      tags: [Réservations et billets]
+      operationId: obtenirReservation
       summary: Consulter une réservation
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Id' }
       responses:
-        '200': { description: Détail réservation }
+        '200':
+          description: Détail réservation
+          content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } }
+        default: { $ref: '#/components/responses/Erreur' }
+
+  /api/v1/reservations/{id}/confirmer:
+    post:
+      tags: [Réservations et billets]
+      operationId: confirmerReservation
+      summary: Confirmer après paiement et émettre le billet
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ConfirmerReservationRequest' } } }
+      responses:
+        '200':
+          description: Billet émis
+          content: { application/json: { schema: { $ref: '#/components/schemas/Billet' } } }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/billets/{id}/annuler:
     post:
+      tags: [Réservations et billets]
+      operationId: annulerBillet
       summary: Annuler un billet (> 2h avant départ)
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Id' }
       responses:
-        '200': { description: Billet annulé }
+        '200':
+          description: Billet annulé
+          content: { application/json: { schema: { $ref: '#/components/schemas/Billet' } } }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/billets/{id}/reporter:
     post:
+      tags: [Réservations et billets]
+      operationId: reporterBillet
       summary: Reporter un billet (> 2h avant départ)
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Id' }
       responses:
-        '200': { description: Billet reporté }
+        '200':
+          description: Billet reporté
+          content: { application/json: { schema: { $ref: '#/components/schemas/Billet' } } }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/paiements:
     post:
+      tags: [Paiements]
+      operationId: effectuerPaiement
       summary: Effectuer un paiement (Idempotency-Key obligatoire)
       parameters:
         - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreerPaiementRequest' } } }
       responses:
-        '201': { description: Paiement réussi }
+        '201':
+          description: Paiement créé
+          headers: { Location: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Paiement' } } }
+        '400': { $ref: '#/components/responses/Erreur' }
         '503': { description: Circuit breaker Mobile Money ouvert }
+        default: { $ref: '#/components/responses/Erreur' }
+
+  /api/v1/paiements/{id}:
+    get:
+      tags: [Paiements]
+      operationId: obtenirPaiement
+      summary: Consulter un paiement
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Détail du paiement
+          content: { application/json: { schema: { $ref: '#/components/schemas/Paiement' } } }
+        default: { $ref: '#/components/responses/Erreur' }
+
+  /api/v1/paiements/{id}/rembourser:
+    post:
+      tags: [Paiements]
+      operationId: rembourserPaiement
+      summary: Rembourser un paiement réussi
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Paiement remboursé
+          content: { application/json: { schema: { $ref: '#/components/schemas/Paiement' } } }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/embarquements/departs/{departId}/billets-valides:
     get:
+      tags: [Embarquement]
+      operationId: listerBilletsHorsLigne
+      description: 'Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN'
       summary: Télécharger la liste hors-ligne des billets valides (CONTROLEUR)
       parameters:
-        - { name: departId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/DepartId' }
       responses:
-        '200': { description: Liste des billets valides }
+        '200':
+          description: Liste des billets valides
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/BilletAutorise' } } } }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/embarquements/scans:
     post:
+      tags: [Embarquement]
+      operationId: scannerBillet
+      description: 'Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN'
       summary: Enregistrer un scan QR HMAC
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ScanEmbarquementRequest' } } }
       responses:
-        '200': { description: Passager embarqué }
-        '409': { description: BILLET_DEJA_EMBARQUE ou BILLET_ANNULE }
+        '200':
+          description: Passager embarqué
+          content: { application/json: { schema: { $ref: '#/components/schemas/EmbarquementPassager' } } }
+        '400': { $ref: '#/components/responses/Erreur' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
+  /api/v1/embarquements/sync:
+    post:
+      tags: [Embarquement]
+      operationId: synchroniserScans
+      description: 'Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN'
+      summary: Synchroniser un lot de scans hors ligne
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ScanEmbarquementRequest' } } } }
+      responses:
+        '200':
+          description: Passagers embarqués
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/EmbarquementPassager' } } } }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
+  /api/v1/manifestes/{departId}:
+    get:
+      tags: [Embarquement]
+      operationId: consulterManifeste
+      description: 'Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN'
+      summary: Consulter le manifeste d'un départ
+      parameters:
+        - { $ref: '#/components/parameters/DepartId' }
+      responses:
+        '200':
+          description: Manifeste
+          content: { application/json: { schema: { $ref: '#/components/schemas/Manifeste' } } }
+        default: { $ref: '#/components/responses/Erreur' }
+
   /api/v1/manifestes/{departId}/cloturer:
     post:
+      tags: [Embarquement]
+      operationId: cloturerManifeste
+      description: 'Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN'
       summary: Clôturer le manifeste passagers (noms, CNI, urgence requis)
       parameters:
-        - { name: departId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/DepartId' }
       responses:
-        '200': { description: Manifeste clôturé }
-        '409': { description: MANIFESTE_INCOMPLET }
+        '200':
+          description: Manifeste clôturé
+          content: { application/json: { schema: { $ref: '#/components/schemas/Manifeste' } } }
+        '409': { $ref: '#/components/responses/Conflit' }
+        default: { $ref: '#/components/responses/Erreur' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    DepartId: { name: departId, in: path, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Erreur:
+      description: Erreur
+      content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+    Conflit:
+      description: Conflit métier (voir le champ code)
+      content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+
+  schemas:
+    ClasseBus: { type: string, enum: [CLASSIQUE, VIP] }
+    CategoriePassager: { type: string, enum: [ADULTE, ENFANT] }
+    ModePaiement: { type: string, enum: [MTN_MOMO, ORANGE_MONEY, ESPECES] }
+    StatutPaiement: { type: string, enum: [INITIE, REUSSI, ECHOUE, REMBOURSE] }
+    StatutReservation: { type: string, enum: [EN_ATTENTE_PAIEMENT, CONFIRMEE, EXPIREE, ANNULEE] }
+    StatutBillet: { type: string, enum: [EMIS, EMBARQUE, ANNULE, REPORTE] }
+
+    ApiError:
+      type: object
+      required: [timestamp, status, code, message, path]
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        code: { type: string }
+        message: { type: string }
+        path: { type: string }
+
+    Agence:
+      type: object
+      required: [id, nom, ville]
+      properties:
+        id: { type: string, format: uuid }
+        nom: { type: string }
+        ville: { type: string }
+        telephone: { type: string }
+    CreerAgenceRequest:
+      type: object
+      required: [nom, ville, telephone]
+      properties:
+        nom: { type: string, minLength: 1 }
+        ville: { type: string, minLength: 1 }
+        telephone: { type: string, minLength: 1 }
+
+    MontantFCFA:
+      type: object
+      required: [valeur]
+      properties:
+        valeur: { type: integer, minimum: 0 }
+    TarifLigne:
+      type: object
+      required: [prixClassique, prixVip, reductionEnfantPourcent]
+      properties:
+        prixClassique: { $ref: '#/components/schemas/MontantFCFA' }
+        prixVip: { $ref: '#/components/schemas/MontantFCFA' }
+        reductionEnfantPourcent: { type: integer, minimum: 0, maximum: 100 }
+    Ligne:
+      type: object
+      required: [id, agenceId, villeDepart, villeArrivee, tarif]
+      properties:
+        id: { type: string, format: uuid }
+        agenceId: { type: string, format: uuid }
+        villeDepart: { type: string }
+        villeArrivee: { type: string }
+        tarif: { $ref: '#/components/schemas/TarifLigne' }
+    CreerLigneRequest:
+      type: object
+      required: [agenceId, villeDepart, villeArrivee, prixClassique, prixVip, reductionEnfantPourcent]
+      properties:
+        agenceId: { type: string, format: uuid }
+        villeDepart: { type: string, minLength: 1 }
+        villeArrivee: { type: string, minLength: 1 }
+        prixClassique: { type: integer, minimum: 100 }
+        prixVip: { type: integer, minimum: 100 }
+        reductionEnfantPourcent: { type: integer, minimum: 0, maximum: 100 }
+    TarifCalculeResponse:
+      type: object
+      required: [ligneId, classe, categorie, montant]
+      properties:
+        ligneId: { type: string, format: uuid }
+        classe: { $ref: '#/components/schemas/ClasseBus' }
+        categorie: { $ref: '#/components/schemas/CategoriePassager' }
+        montant: { type: integer }
+
+    Depart:
+      type: object
+      required: [id, ligneId, villeDepart, villeArrivee, dateDepart, classeBus, nombreSieges, placesDisponibles, prixFcfa, version]
+      properties:
+        id: { type: string, format: uuid }
+        ligneId: { type: string, format: uuid }
+        villeDepart: { type: string }
+        villeArrivee: { type: string }
+        dateDepart: { type: string, format: date-time }
+        classeBus: { type: string }
+        nombreSieges: { type: integer, minimum: 1 }
+        placesDisponibles: { type: integer, minimum: 0 }
+        prixFcfa: { type: integer, minimum: 0 }
+        version: { type: integer, format: int64 }
+    CreerDepartRequest:
+      type: object
+      required: [ligneId, villeDepart, villeArrivee, dateDepart, classeBus, nombreSieges, prixFcfa]
+      properties:
+        ligneId: { type: string, format: uuid }
+        villeDepart: { type: string, minLength: 1 }
+        villeArrivee: { type: string, minLength: 1 }
+        dateDepart: { type: string, format: date-time }
+        classeBus: { type: string, minLength: 1 }
+        nombreSieges: { type: integer, minimum: 1 }
+        prixFcfa: { type: integer, minimum: 100 }
+    BloquerSiegeRequest:
+      type: object
+      required: [reservationId]
+      properties:
+        reservationId: { type: string, format: uuid }
+    BlocageSiegeResponse:
+      type: object
+      required: [departId, siegeNumero, reservationId, expireAt]
+      properties:
+        departId: { type: string, format: uuid }
+        siegeNumero: { type: integer }
+        reservationId: { type: string, format: uuid }
+        expireAt: { type: string, format: date-time }
+
+    Reservation:
+      type: object
+      required: [id, departId, siegeNumero, nomPassager, montantFcfa, statut]
+      properties:
+        id: { type: string, format: uuid }
+        departId: { type: string, format: uuid }
+        siegeNumero: { type: integer }
+        passagerId: { type: string, format: uuid }
+        nomPassager: { type: string }
+        montantFcfa: { type: integer, minimum: 0 }
+        statut: { $ref: '#/components/schemas/StatutReservation' }
+        expireAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    CreerReservationRequest:
+      type: object
+      required: [departId, siegeNumero, passagerId, nomPassager, montantFcfa]
+      properties:
+        departId: { type: string, format: uuid }
+        siegeNumero: { type: integer, minimum: 1 }
+        passagerId: { type: string, format: uuid }
+        nomPassager: { type: string, minLength: 1 }
+        montantFcfa: { type: integer, minimum: 100 }
+    ConfirmerReservationRequest:
+      type: object
+      required: [dateDepart]
+      properties:
+        dateDepart: { type: string, format: date-time }
+
+    Billet:
+      type: object
+      required: [id, reservationId, departId, siegeNumero, nomPassager, dateDepart, statut, qrCode]
+      properties:
+        id: { type: string, format: uuid }
+        reservationId: { type: string, format: uuid }
+        departId: { type: string, format: uuid }
+        siegeNumero: { type: integer }
+        nomPassager: { type: string }
+        dateDepart: { type: string, format: date-time }
+        statut: { $ref: '#/components/schemas/StatutBillet' }
+        qrCode: { type: string }
+
+    Paiement:
+      type: object
+      required: [id, reservationId, montantFcfa, mode, statut, idempotencyKey]
+      properties:
+        id: { type: string, format: uuid }
+        reservationId: { type: string, format: uuid }
+        montantFcfa: { type: integer, minimum: 1 }
+        mode: { $ref: '#/components/schemas/ModePaiement' }
+        statut: { $ref: '#/components/schemas/StatutPaiement' }
+        idempotencyKey: { type: string }
+        referenceExterne: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    CreerPaiementRequest:
+      type: object
+      required: [reservationId, montantFcfa, mode, dateDepart]
+      properties:
+        reservationId: { type: string, format: uuid }
+        montantFcfa: { type: integer, minimum: 100 }
+        mode: { $ref: '#/components/schemas/ModePaiement' }
+        telephone: { type: string, nullable: true }
+        dateDepart: { type: string, format: date-time }
+
+    BilletAutorise:
+      type: object
+      required: [billetId, departId, siegeNumero, qrCode, annule]
+      properties:
+        billetId: { type: string, format: uuid }
+        departId: { type: string, format: uuid }
+        siegeNumero: { type: integer }
+        nomPassager: { type: string }
+        qrCode: { type: string }
+        annule: { type: boolean }
+    ScanEmbarquementRequest:
+      type: object
+      required: [departId, qrCode]
+      properties:
+        departId: { type: string, format: uuid }
+        qrCode: { type: string, minLength: 1 }
+        numeroCni: { type: string, nullable: true }
+        contactUrgence: { type: string, nullable: true }
+        scanneAt: { type: string, format: date-time, nullable: true }
+    EmbarquementPassager:
+      type: object
+      required: [id, departId, billetId, siegeNumero]
+      properties:
+        id: { type: string, format: uuid }
+        departId: { type: string, format: uuid }
+        billetId: { type: string, format: uuid }
+        siegeNumero: { type: integer }
+        nomPassager: { type: string, nullable: true }
+        numeroCni: { type: string, nullable: true }
+        contactUrgence: { type: string, nullable: true }
+        scanneAt: { type: string, format: date-time }
+    Manifeste:
+      type: object
+      required: [departId, cloture, passagers]
+      properties:
+        departId: { type: string, format: uuid }
+        cloture: { type: boolean }
+        clotureAt: { type: string, format: date-time, nullable: true }
+        passagers: { type: array, items: { $ref: '#/components/schemas/EmbarquementPassager' } }

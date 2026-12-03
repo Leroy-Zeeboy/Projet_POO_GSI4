@@ -7,240 +7,783 @@
 export interface paths {
   "/api/v1/agences": {
     /** Lister les agences */
-    get: {
-      responses: {
-        /** @description Liste des agences */
-        200: {
-          content: never;
-        };
-      };
-    };
-    /** Créer une agence (ADMIN_AGENCE) */
-    post: {
-      responses: {
-        /** @description Agence créée */
-        201: {
-          content: never;
-        };
-      };
-    };
+    get: operations["listerAgences"];
+    /**
+     * Créer une agence (ADMIN_AGENCE)
+     * @description Rôles : ADMIN_AGENCE, SUPER_ADMIN
+     */
+    post: operations["creerAgence"];
   };
   "/api/v1/lignes": {
-    /** Créer une ligne et ses tarifs (ADMIN_AGENCE) */
-    post: {
-      responses: {
-        /** @description Ligne créée */
-        201: {
-          content: never;
-        };
-      };
-    };
+    /**
+     * Créer une ligne et ses tarifs (ADMIN_AGENCE)
+     * @description Rôles : ADMIN_AGENCE, SUPER_ADMIN
+     */
+    post: operations["creerLigne"];
   };
   "/api/v1/lignes/{ligneId}/tarifs": {
     /** Calculer le tarif selon classe et catégorie */
-    get: {
-      parameters: {
-        query: {
-          classe: "CLASSIQUE" | "VIP";
-          categorie: "ADULTE" | "ENFANT";
-        };
-        path: {
-          ligneId: string;
-        };
-      };
-      responses: {
-        /** @description Montant FCFA calculé */
-        200: {
-          content: never;
-        };
-      };
-    };
+    get: operations["calculerTarif"];
   };
   "/api/v1/departs": {
     /** Recherche publique de départs */
-    get: {
-      parameters: {
-        query: {
-          villeDepart: string;
-          villeArrivee: string;
-        };
-      };
-      responses: {
-        /** @description Départs disponibles */
-        200: {
-          content: never;
-        };
-      };
-    };
-    /** Créer un départ (ADMIN_AGENCE) */
-    post: {
-      responses: {
-        /** @description Départ créé */
-        201: {
-          content: never;
-        };
-      };
-    };
+    get: operations["rechercherDeparts"];
+    /**
+     * Créer un départ (ADMIN_AGENCE)
+     * @description Rôles : ADMIN_AGENCE, SUPER_ADMIN
+     */
+    post: operations["creerDepart"];
   };
   "/api/v1/departs/{departId}/sieges/{numero}/bloquer": {
     /** Bloquer temporairement un siège (10 min Redis) */
-    post: {
-      parameters: {
-        path: {
-          departId: string;
-          numero: number;
-        };
-      };
-      responses: {
-        /** @description Siège bloqué */
-        200: {
-          content: never;
-        };
-        /** @description SIEGE_DEJA_BLOQUE ou DEPART_FERME */
-        409: {
-          content: never;
-        };
-      };
-    };
+    post: operations["bloquerSiege"];
+  };
+  "/api/v1/departs/{departId}/sieges/{numero}/confirmer": {
+    /** Confirmer la vente d'un siège */
+    post: operations["confirmerSiege"];
   };
   "/api/v1/reservations": {
     /** Créer une réservation en attente de paiement */
-    post: {
-      responses: {
-        /** @description Réservation créée */
-        201: {
-          content: never;
-        };
-      };
-    };
+    post: operations["creerReservation"];
   };
   "/api/v1/reservations/{id}": {
     /** Consulter une réservation */
-    get: {
-      parameters: {
-        path: {
-          id: string;
-        };
-      };
-      responses: {
-        /** @description Détail réservation */
-        200: {
-          content: never;
-        };
-      };
-    };
+    get: operations["obtenirReservation"];
+  };
+  "/api/v1/reservations/{id}/confirmer": {
+    /** Confirmer après paiement et émettre le billet */
+    post: operations["confirmerReservation"];
   };
   "/api/v1/billets/{id}/annuler": {
     /** Annuler un billet (> 2h avant départ) */
-    post: {
-      parameters: {
-        path: {
-          id: string;
-        };
-      };
-      responses: {
-        /** @description Billet annulé */
-        200: {
-          content: never;
-        };
-      };
-    };
+    post: operations["annulerBillet"];
   };
   "/api/v1/billets/{id}/reporter": {
     /** Reporter un billet (> 2h avant départ) */
-    post: {
-      parameters: {
-        path: {
-          id: string;
-        };
-      };
-      responses: {
-        /** @description Billet reporté */
-        200: {
-          content: never;
-        };
-      };
-    };
+    post: operations["reporterBillet"];
   };
   "/api/v1/paiements": {
     /** Effectuer un paiement (Idempotency-Key obligatoire) */
-    post: {
-      parameters: {
-        header: {
-          "Idempotency-Key": string;
-        };
-      };
-      responses: {
-        /** @description Paiement réussi */
-        201: {
-          content: never;
-        };
-        /** @description Circuit breaker Mobile Money ouvert */
-        503: {
-          content: never;
-        };
-      };
-    };
+    post: operations["effectuerPaiement"];
+  };
+  "/api/v1/paiements/{id}": {
+    /** Consulter un paiement */
+    get: operations["obtenirPaiement"];
+  };
+  "/api/v1/paiements/{id}/rembourser": {
+    /** Rembourser un paiement réussi */
+    post: operations["rembourserPaiement"];
   };
   "/api/v1/embarquements/departs/{departId}/billets-valides": {
-    /** Télécharger la liste hors-ligne des billets valides (CONTROLEUR) */
-    get: {
-      parameters: {
-        path: {
-          departId: string;
-        };
-      };
-      responses: {
-        /** @description Liste des billets valides */
-        200: {
-          content: never;
-        };
-      };
-    };
+    /**
+     * Télécharger la liste hors-ligne des billets valides (CONTROLEUR)
+     * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+     */
+    get: operations["listerBilletsHorsLigne"];
   };
   "/api/v1/embarquements/scans": {
-    /** Enregistrer un scan QR HMAC */
-    post: {
-      responses: {
-        /** @description Passager embarqué */
-        200: {
-          content: never;
-        };
-        /** @description BILLET_DEJA_EMBARQUE ou BILLET_ANNULE */
-        409: {
-          content: never;
-        };
-      };
-    };
+    /**
+     * Enregistrer un scan QR HMAC
+     * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+     */
+    post: operations["scannerBillet"];
+  };
+  "/api/v1/embarquements/sync": {
+    /**
+     * Synchroniser un lot de scans hors ligne
+     * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+     */
+    post: operations["synchroniserScans"];
+  };
+  "/api/v1/manifestes/{departId}": {
+    /**
+     * Consulter le manifeste d'un départ
+     * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+     */
+    get: operations["consulterManifeste"];
   };
   "/api/v1/manifestes/{departId}/cloturer": {
-    /** Clôturer le manifeste passagers (noms, CNI, urgence requis) */
-    post: {
-      parameters: {
-        path: {
-          departId: string;
-        };
-      };
-      responses: {
-        /** @description Manifeste clôturé */
-        200: {
-          content: never;
-        };
-        /** @description MANIFESTE_INCOMPLET */
-        409: {
-          content: never;
-        };
-      };
-    };
+    /**
+     * Clôturer le manifeste passagers (noms, CNI, urgence requis)
+     * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+     */
+    post: operations["cloturerManifeste"];
   };
 }
 
 export type webhooks = Record<string, never>;
 
-export type components = Record<string, never>;
+export interface components {
+  schemas: {
+    /** @enum {string} */
+    ClasseBus: "CLASSIQUE" | "VIP";
+    /** @enum {string} */
+    CategoriePassager: "ADULTE" | "ENFANT";
+    /** @enum {string} */
+    ModePaiement: "MTN_MOMO" | "ORANGE_MONEY" | "ESPECES";
+    /** @enum {string} */
+    StatutPaiement: "INITIE" | "REUSSI" | "ECHOUE" | "REMBOURSE";
+    /** @enum {string} */
+    StatutReservation: "EN_ATTENTE_PAIEMENT" | "CONFIRMEE" | "EXPIREE" | "ANNULEE";
+    /** @enum {string} */
+    StatutBillet: "EMIS" | "EMBARQUE" | "ANNULE" | "REPORTE";
+    ApiError: {
+      /** Format: date-time */
+      timestamp: string;
+      status: number;
+      code: string;
+      message: string;
+      path: string;
+    };
+    Agence: {
+      /** Format: uuid */
+      id: string;
+      nom: string;
+      ville: string;
+      telephone?: string;
+    };
+    CreerAgenceRequest: {
+      nom: string;
+      ville: string;
+      telephone: string;
+    };
+    MontantFCFA: {
+      valeur: number;
+    };
+    TarifLigne: {
+      prixClassique: components["schemas"]["MontantFCFA"];
+      prixVip: components["schemas"]["MontantFCFA"];
+      reductionEnfantPourcent: number;
+    };
+    Ligne: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      agenceId: string;
+      villeDepart: string;
+      villeArrivee: string;
+      tarif: components["schemas"]["TarifLigne"];
+    };
+    CreerLigneRequest: {
+      /** Format: uuid */
+      agenceId: string;
+      villeDepart: string;
+      villeArrivee: string;
+      prixClassique: number;
+      prixVip: number;
+      reductionEnfantPourcent: number;
+    };
+    TarifCalculeResponse: {
+      /** Format: uuid */
+      ligneId: string;
+      classe: components["schemas"]["ClasseBus"];
+      categorie: components["schemas"]["CategoriePassager"];
+      montant: number;
+    };
+    Depart: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      ligneId: string;
+      villeDepart: string;
+      villeArrivee: string;
+      /** Format: date-time */
+      dateDepart: string;
+      classeBus: string;
+      nombreSieges: number;
+      placesDisponibles: number;
+      prixFcfa: number;
+      /** Format: int64 */
+      version: number;
+    };
+    CreerDepartRequest: {
+      /** Format: uuid */
+      ligneId: string;
+      villeDepart: string;
+      villeArrivee: string;
+      /** Format: date-time */
+      dateDepart: string;
+      classeBus: string;
+      nombreSieges: number;
+      prixFcfa: number;
+    };
+    BloquerSiegeRequest: {
+      /** Format: uuid */
+      reservationId: string;
+    };
+    BlocageSiegeResponse: {
+      /** Format: uuid */
+      departId: string;
+      siegeNumero: number;
+      /** Format: uuid */
+      reservationId: string;
+      /** Format: date-time */
+      expireAt: string;
+    };
+    Reservation: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      departId: string;
+      siegeNumero: number;
+      /** Format: uuid */
+      passagerId?: string;
+      nomPassager: string;
+      montantFcfa: number;
+      statut: components["schemas"]["StatutReservation"];
+      /** Format: date-time */
+      expireAt?: string | null;
+      /** Format: date-time */
+      createdAt?: string;
+    };
+    CreerReservationRequest: {
+      /** Format: uuid */
+      departId: string;
+      siegeNumero: number;
+      /** Format: uuid */
+      passagerId: string;
+      nomPassager: string;
+      montantFcfa: number;
+    };
+    ConfirmerReservationRequest: {
+      /** Format: date-time */
+      dateDepart: string;
+    };
+    Billet: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      reservationId: string;
+      /** Format: uuid */
+      departId: string;
+      siegeNumero: number;
+      nomPassager: string;
+      /** Format: date-time */
+      dateDepart: string;
+      statut: components["schemas"]["StatutBillet"];
+      qrCode: string;
+    };
+    Paiement: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      reservationId: string;
+      montantFcfa: number;
+      mode: components["schemas"]["ModePaiement"];
+      statut: components["schemas"]["StatutPaiement"];
+      idempotencyKey: string;
+      referenceExterne?: string | null;
+      /** Format: date-time */
+      createdAt?: string;
+    };
+    CreerPaiementRequest: {
+      /** Format: uuid */
+      reservationId: string;
+      montantFcfa: number;
+      mode: components["schemas"]["ModePaiement"];
+      telephone?: string | null;
+      /** Format: date-time */
+      dateDepart: string;
+    };
+    BilletAutorise: {
+      /** Format: uuid */
+      billetId: string;
+      /** Format: uuid */
+      departId: string;
+      siegeNumero: number;
+      nomPassager?: string;
+      qrCode: string;
+      annule: boolean;
+    };
+    ScanEmbarquementRequest: {
+      /** Format: uuid */
+      departId: string;
+      qrCode: string;
+      numeroCni?: string | null;
+      contactUrgence?: string | null;
+      /** Format: date-time */
+      scanneAt?: string | null;
+    };
+    EmbarquementPassager: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      departId: string;
+      /** Format: uuid */
+      billetId: string;
+      siegeNumero: number;
+      nomPassager?: string | null;
+      numeroCni?: string | null;
+      contactUrgence?: string | null;
+      /** Format: date-time */
+      scanneAt?: string;
+    };
+    Manifeste: {
+      /** Format: uuid */
+      departId: string;
+      cloture: boolean;
+      /** Format: date-time */
+      clotureAt?: string | null;
+      passagers: components["schemas"]["EmbarquementPassager"][];
+    };
+  };
+  responses: {
+    /** @description Erreur */
+    Erreur: {
+      content: {
+        "application/json": components["schemas"]["ApiError"];
+      };
+    };
+    /** @description Conflit métier (voir le champ code) */
+    Conflit: {
+      content: {
+        "application/json": components["schemas"]["ApiError"];
+      };
+    };
+  };
+  parameters: {
+    Id: string;
+    DepartId: string;
+  };
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
+}
 
 export type $defs = Record<string, never>;
 
 export type external = Record<string, never>;
 
-export type operations = Record<string, never>;
+export interface operations {
+
+  /** Lister les agences */
+  listerAgences: {
+    responses: {
+      /** @description Liste des agences */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Agence"][];
+        };
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Créer une agence (ADMIN_AGENCE)
+   * @description Rôles : ADMIN_AGENCE, SUPER_ADMIN
+   */
+  creerAgence: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreerAgenceRequest"];
+      };
+    };
+    responses: {
+      /** @description Agence créée */
+      201: {
+        headers: {
+          Location?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["Agence"];
+        };
+      };
+      400: components["responses"]["Erreur"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Créer une ligne et ses tarifs (ADMIN_AGENCE)
+   * @description Rôles : ADMIN_AGENCE, SUPER_ADMIN
+   */
+  creerLigne: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreerLigneRequest"];
+      };
+    };
+    responses: {
+      /** @description Ligne créée */
+      201: {
+        headers: {
+          Location?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["Ligne"];
+        };
+      };
+      400: components["responses"]["Erreur"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Calculer le tarif selon classe et catégorie */
+  calculerTarif: {
+    parameters: {
+      query: {
+        classe: components["schemas"]["ClasseBus"];
+        categorie: components["schemas"]["CategoriePassager"];
+      };
+      path: {
+        ligneId: string;
+      };
+    };
+    responses: {
+      /** @description Montant FCFA calculé */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TarifCalculeResponse"];
+        };
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Recherche publique de départs */
+  rechercherDeparts: {
+    parameters: {
+      query: {
+        villeDepart: string;
+        villeArrivee: string;
+      };
+    };
+    responses: {
+      /** @description Départs disponibles */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Depart"][];
+        };
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Créer un départ (ADMIN_AGENCE)
+   * @description Rôles : ADMIN_AGENCE, SUPER_ADMIN
+   */
+  creerDepart: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreerDepartRequest"];
+      };
+    };
+    responses: {
+      /** @description Départ créé */
+      201: {
+        headers: {
+          Location?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["Depart"];
+        };
+      };
+      400: components["responses"]["Erreur"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Bloquer temporairement un siège (10 min Redis) */
+  bloquerSiege: {
+    parameters: {
+      path: {
+        departId: components["parameters"]["DepartId"];
+        numero: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BloquerSiegeRequest"];
+      };
+    };
+    responses: {
+      /** @description Siège bloqué */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BlocageSiegeResponse"];
+        };
+      };
+      400: components["responses"]["Erreur"];
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Confirmer la vente d'un siège */
+  confirmerSiege: {
+    parameters: {
+      path: {
+        departId: components["parameters"]["DepartId"];
+        numero: number;
+      };
+    };
+    responses: {
+      /** @description Siège confirmé */
+      204: {
+        content: never;
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Créer une réservation en attente de paiement */
+  creerReservation: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreerReservationRequest"];
+      };
+    };
+    responses: {
+      /** @description Réservation créée */
+      201: {
+        headers: {
+          Location?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["Reservation"];
+        };
+      };
+      400: components["responses"]["Erreur"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Consulter une réservation */
+  obtenirReservation: {
+    parameters: {
+      path: {
+        id: components["parameters"]["Id"];
+      };
+    };
+    responses: {
+      /** @description Détail réservation */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Reservation"];
+        };
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Confirmer après paiement et émettre le billet */
+  confirmerReservation: {
+    parameters: {
+      path: {
+        id: components["parameters"]["Id"];
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmerReservationRequest"];
+      };
+    };
+    responses: {
+      /** @description Billet émis */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Billet"];
+        };
+      };
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Annuler un billet (> 2h avant départ) */
+  annulerBillet: {
+    parameters: {
+      path: {
+        id: components["parameters"]["Id"];
+      };
+    };
+    responses: {
+      /** @description Billet annulé */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Billet"];
+        };
+      };
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Reporter un billet (> 2h avant départ) */
+  reporterBillet: {
+    parameters: {
+      path: {
+        id: components["parameters"]["Id"];
+      };
+    };
+    responses: {
+      /** @description Billet reporté */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Billet"];
+        };
+      };
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Effectuer un paiement (Idempotency-Key obligatoire) */
+  effectuerPaiement: {
+    parameters: {
+      header: {
+        "Idempotency-Key": string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreerPaiementRequest"];
+      };
+    };
+    responses: {
+      /** @description Paiement créé */
+      201: {
+        headers: {
+          Location?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["Paiement"];
+        };
+      };
+      400: components["responses"]["Erreur"];
+      /** @description Circuit breaker Mobile Money ouvert */
+      503: {
+        content: never;
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Consulter un paiement */
+  obtenirPaiement: {
+    parameters: {
+      path: {
+        id: components["parameters"]["Id"];
+      };
+    };
+    responses: {
+      /** @description Détail du paiement */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Paiement"];
+        };
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /** Rembourser un paiement réussi */
+  rembourserPaiement: {
+    parameters: {
+      path: {
+        id: components["parameters"]["Id"];
+      };
+    };
+    responses: {
+      /** @description Paiement remboursé */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Paiement"];
+        };
+      };
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Télécharger la liste hors-ligne des billets valides (CONTROLEUR)
+   * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+   */
+  listerBilletsHorsLigne: {
+    parameters: {
+      path: {
+        departId: components["parameters"]["DepartId"];
+      };
+    };
+    responses: {
+      /** @description Liste des billets valides */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BilletAutorise"][];
+        };
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Enregistrer un scan QR HMAC
+   * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+   */
+  scannerBillet: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScanEmbarquementRequest"];
+      };
+    };
+    responses: {
+      /** @description Passager embarqué */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EmbarquementPassager"];
+        };
+      };
+      400: components["responses"]["Erreur"];
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Synchroniser un lot de scans hors ligne
+   * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+   */
+  synchroniserScans: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScanEmbarquementRequest"][];
+      };
+    };
+    responses: {
+      /** @description Passagers embarqués */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EmbarquementPassager"][];
+        };
+      };
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Consulter le manifeste d'un départ
+   * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+   */
+  consulterManifeste: {
+    parameters: {
+      path: {
+        departId: components["parameters"]["DepartId"];
+      };
+    };
+    responses: {
+      /** @description Manifeste */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Manifeste"];
+        };
+      };
+      default: components["responses"]["Erreur"];
+    };
+  };
+  /**
+   * Clôturer le manifeste passagers (noms, CNI, urgence requis)
+   * @description Rôles : CONTROLEUR, ADMIN_AGENCE, SUPER_ADMIN
+   */
+  cloturerManifeste: {
+    parameters: {
+      path: {
+        departId: components["parameters"]["DepartId"];
+      };
+    };
+    responses: {
+      /** @description Manifeste clôturé */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Manifeste"];
+        };
+      };
+      409: components["responses"]["Conflit"];
+      default: components["responses"]["Erreur"];
+    };
+  };
+}
