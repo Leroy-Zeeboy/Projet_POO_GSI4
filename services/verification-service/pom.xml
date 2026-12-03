@@ -36,6 +36,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>com.example</groupId>
+			<artifactId>security-config</artifactId>
+			<version>${project.version}</version>
+		</dependency>
 		<!-- Dépendances métier : Redis, Kafka -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -6,6 +6,9 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.web.server.SecurityWebFilterChain;
 
 @SpringBootApplication
 @EnableDiscoveryClient
@@ -30,10 +33,23 @@ public class ApiGatewayApplication {
                         .uri("lb://paiement-service"))
                 .route("verifications", r -> r.path("/api/verifications/**")
                         .uri("lb://verification-service"))
-                .route("audit", r -> r.path("/api/audit/**")
+                .route("audit", r -> r.path("/api/audits/**")
                         .uri("lb://audit-service"))
                 .route("referentiels", r -> r.path("/api/referentiels/**")
                         .uri("lb://referentiel-service"))
+                .route("notifications", r -> r.path("/api/notifications/**")
+                        .uri("lb://notification-service"))
+                .build();
+    }
+
+    @Bean
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+        return http
+                .csrf(csrf -> csrf.disable())
+                .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        .anyExchange().authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .build();
     }
 }

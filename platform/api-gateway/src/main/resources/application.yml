@@ -8,6 +8,12 @@ spring:
       discovery:
         locator:
           enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/etatcivil}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/etatcivil/protocol/openid-connect/certs}
 
 server:
   port: 8080

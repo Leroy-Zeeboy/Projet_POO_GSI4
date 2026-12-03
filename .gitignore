@@ -6,4 +6,5 @@ target/
 .settings/
 *.log
 .DS_Store
+.env
 commit.sh

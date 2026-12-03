@@ -8,6 +8,9 @@
 		<version>0.0.1-SNAPSHOT</version>
 		<relativePath>../../pom.xml</relativePath>
 	</parent>
+	<properties>
+		<java.version>21</java.version>
+	</properties>
 	<artifactId>api-gateway</artifactId>
 	<name>api-gateway</name>
 	<dependencies>

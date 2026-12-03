@@ -21,18 +21,35 @@ Plateforme d'état civil en microservices (Spring Boot 4, Java 21).
 
 Chaque service métier répond sur `GET /api/.../info`. La gateway relaie le même chemin, par exemple `GET http://localhost:8080/api/actes/info`.
 
-## Démarrage
+## Démarrage avec Docker
 
-Les services utilisent H2 en mémoire. PostgreSQL, RabbitMQ, Redis et Kafka sont dans `infra/docker-compose.yml`, pour plus tard.
+Depuis la racine du dépôt, télécharger les images des dépendances, puis construire et démarrer tous les services :
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-mvn -B verify
-
-mvn -pl platform/discovery-server spring-boot:run
-mvn -pl platform/config-server spring-boot:run
-mvn -pl services/acte-service spring-boot:run
-mvn -pl platform/api-gateway spring-boot:run
+export KEYCLOAK_ADMIN_PASSWORD='choisir-un-mot-de-passe-local'
+docker compose -f infra/docker-compose.yml pull postgres rabbitmq redis kafka mongodb elasticsearch minio keycloak
+docker compose -f infra/docker-compose.yml build
+docker compose -f infra/docker-compose.yml up -d
 ```
 
-Pour brancher un service sur PostgreSQL : `spring-boot:run -Dspring-boot.run.profiles=postgres` après `docker compose -f infra/docker-compose.yml up -d postgres`.
+La gateway est accessible sur `http://localhost:8080`, Keycloak sur `http://localhost:8180`, Eureka sur `http://localhost:8761` et le Config Server sur `http://localhost:8888`. Le realm `etatcivil` et le client public `etatcivil-client` sont importés au premier démarrage. Créer un utilisateur dans la console Keycloak (`http://localhost:8180`) pour obtenir un jeton. L'API n'accepte les requêtes qu'avec un JWT valide (`Authorization: Bearer <jeton>`). Les ports des microservices ne sont pas publiés sur l'hôte : ils sont accessibles à travers la gateway.
+
+Vérifier la découverte OpenID du realm :
+
+```bash
+curl http://localhost:8180/realms/etatcivil/.well-known/openid-configuration
+```
+
+L'image MinIO est tirée de `quay.io/minio/minio`, le registre officiel de MinIO, plutôt que du dépôt Docker Hub `minio/minio` qui peut refuser l'accès.
+
+Suivre le démarrage des services :
+
+```bash
+docker compose -f infra/docker-compose.yml logs -f
+```
+
+Les services JPA créent ou mettent à jour leurs tables au démarrage dans la base de développement. Pour arrêter la stack sans supprimer ses données :
+
+```bash
+docker compose -f infra/docker-compose.yml down
+```
