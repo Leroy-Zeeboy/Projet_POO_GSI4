@@ -81,6 +81,7 @@ Les contrats sont figés à la fin de S0 : chaque développeur peut alors travai
 | Préfixe | Service | Accès |
 | --- | --- | --- |
 | `/api/catalogue/**` | recherche-service | Public (visiteur) |
+| `/api/catalogue/inscrits/**` | recherche-service | ETUDIANT_INSCRIT (filtre par équipements, carte) |
 | `/api/comptes/**` | utilisateur-service | Authentifié ; validation des bailleurs : ADMIN |
 | `/api/logements/**` | logement-service | Lecture détaillée : ETUDIANT_INSCRIT ; écriture : BAILLEUR validé |
 | `/api/favoris/**` | logement-service | ETUDIANT_INSCRIT |
@@ -111,6 +112,8 @@ Chaque événement porte une enveloppe commune : `eventId`, `type`, `version`, `
 - Seul le rappel signé de l'opérateur fait passer un paiement à « confirmé », jamais l'application cliente.
 - Le grand livre n'accepte que des insertions ; une correction est une écriture inverse.
 - Montants en FCFA entiers (`long`), jamais en virgule flottante.
+- Toute demande de paiement ou de retrait porte un en-tête `Idempotency-Key` (UUID du client) : un renvoi ne crée pas de second débit.
+- Le client n'envoie jamais le montant à payer : paiement-service le calcule (inscription en configuration, caution lue dans logement-service par OpenFeign, loyer × 1 ou × 12).
 
 ## 3. Sécurité, déploiement et dépôt
 

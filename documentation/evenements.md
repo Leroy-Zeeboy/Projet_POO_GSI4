@@ -36,7 +36,7 @@ Clé Kafka : identifiant de l'agrégat concerné (`logementId`, `bailId`, `paiem
 | `etudiant.inscrit` | utilisateur | notification | `etudiantId`, `recuNumero` | Statut « Étudiant inscrit » et rôle Keycloak attribué |
 | `paiement.confirme` | paiement | utilisateur, bail, notification | `paiementId`, `type` (INSCRIPTION, CAUTION, LOYER), `montantFcfa`, `referenceOperateur`, `etudiantId`, `bailleurId?`, `logementId?`, `bailId?` | Selon le type : inscription, caution ou loyer |
 | `paiement.echoue` | paiement | bail, notification | `paiementId`, `type`, `motif` | Aucune réservation, aucun déblocage |
-| `annonce.publiee` | logement | recherche | `logementId`, `bailleurId`, `titre`, `type`, `campus`, `distanceMinutes`, `loyerMensuelFcfa`, `verifie`, `placesRestantes` | Indexation dans Elasticsearch |
+| `annonce.publiee` | logement | recherche | `logementId`, `bailleurId`, `titre`, `type`, `campus` (code : `YAOUNDE_1`, `DOUALA`, `DSCHANG`, `BUEA`, `SOA`), `distanceMinutes`, `loyerMensuelFcfa`, `verifie`, `placesRestantes` ; facultatifs : `visiteDisponible`, `equipements`, `latitude`, `longitude` | Indexation dans Elasticsearch ; équipements et position servis aux seuls inscrits (EF-22, EF-23) |
 | `annonce.modifiee` | logement | recherche | mêmes champs que `annonce.publiee` | Mise à jour de l'index |
 | `annonce.statut-change` | logement | recherche | `logementId`, `statut` (PUBLIEE, RESERVEE, LOUEE, ARCHIVEE, SUSPENDUE) | Mise à jour de l'index |
 | `visite.demandee` | bail | notification | `visiteId`, `logementId`, `date`, `creneau` | Bailleur averti |

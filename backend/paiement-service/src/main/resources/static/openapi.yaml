@@ -1,37 +1,923 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — paiement-service
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Paiements, quittances, grand livre, soldes virtuels, retraits, échéancier des loyers.
-    Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+    Toute modification passe par une Pull Request relue par Gildas.
+
+    Règles du contrat :
+    - Le client n'envoie jamais de montant à payer : le serveur le calcule (inscription en configuration,
+      caution lue dans logement-service, loyer = loyer mensuel × 1 ou × 12).
+    - Un paiement passe à « Confirmé » uniquement sur le rappel signé de l'opérateur (RG-09) ;
+      aucun endpoint client ne confirme un paiement.
+    - Réessayer après un échec = créer un nouveau paiement ; un paiement en échec n'a aucun effet.
+    - Montants en FCFA entiers. Dates en UTC (ISO 8601), affichées en Africa/Douala.
+    - Aucun numéro complet dans une réponse : seuls des numéros masqués (RG-02, EF-41).
 servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
   - name: paiements
-    description: À compléter (préfixe /api/paiements)
+    description: Paiements de l'étudiant (inscription, caution, loyer) et échéancier
+  - name: operateurs
+    description: Rappels des opérateurs Mobile Money
   - name: quittances
-    description: À compléter (préfixe /api/quittances)
+    description: Quittances et reçus numérotés
   - name: soldes
-    description: À compléter (préfixe /api/soldes)
+    description: Solde virtuel du bailleur et compte de collecte
   - name: retraits
-    description: À compléter (préfixe /api/retraits)
-paths: {}
+    description: Retraits du bailleur vers son numéro enregistré
+security:
+  - keycloak: []
+
+paths:
+  /api/paiements:
+    post:
+      tags: [paiements]
+      operationId: creerPaiement
+      summary: Lancer un paiement Mobile Money
+      description: |
+        Crée un paiement en statut `EN_ATTENTE` et lance la collecte chez l'opérateur.
+        Le statut évolue ensuite sur le rappel de l'opérateur ; le client le suit avec `GET /api/paiements/{id}`.
+
+        Montant calculé par le serveur selon le type :
+        - `INSCRIPTION` : montant d'inscription configuré (500 FCFA) ; paiement unique (RG-01).
+        - `CAUTION` : caution fixée par le bailleur, lue dans logement-service avec le bailleur du logement.
+        - `LOYER` : loyer mensuel du bail × 1 (`MOIS`) ou × 12 (`ANNEE`), plus la pénalité de retard éventuelle (RG-11).
+      x-exigences: [EF-02, EF-30, EF-35, EF-36, RG-01, RG-09]
+      x-roles: [ETUDIANT]
+      parameters:
+        - $ref: '#/components/parameters/CleIdempotence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandePaiement'
+            examples:
+              inscription:
+                value: { type: INSCRIPTION, operateur: MTN, numeroPayeur: '677123456', nomComplet: Aïcha Ndongo }
+              caution:
+                value: { type: CAUTION, operateur: ORANGE, numeroPayeur: '691234567', logementId: 3f0b8a52-6a8e-4f7a-9d61-2b1f5c0e7a11 }
+              loyer:
+                value: { type: LOYER, operateur: MTN, numeroPayeur: '677123456', bailId: 9c1e2d3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, periode: ANNEE }
+      responses:
+        '202':
+          description: Paiement créé, en attente de la confirmation de l'opérateur
+          headers:
+            Location:
+              description: URL du paiement à suivre
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paiement' }
+        '200':
+          description: Même clé d'idempotence déjà reçue ; le paiement d'origine est renvoyé sans nouvelle collecte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paiement' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: |
+            Conflit métier : inscription déjà confirmée ou déjà en attente (propriété `paiementId`),
+            caution déjà payée pour ce logement, bail non actif, clé d'idempotence réutilisée avec une autre demande.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+        '502':
+          description: L'opérateur n'a pas accepté la collecte ; aucun paiement n'est créé, l'étudiant peut réessayer
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+    get:
+      tags: [paiements]
+      operationId: listerMesPaiements
+      summary: Mes paiements (E05)
+      description: Toutes les transactions de l'étudiant connecté, de la plus récente à la plus ancienne.
+      x-exigences: [EF-37, EF-38]
+      x-roles: [ETUDIANT]
+      parameters:
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/TypePaiement' }
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutPaiement' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Page de paiements
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagePaiements' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/paiements/{paiementId}:
+    get:
+      tags: [paiements]
+      operationId: lirePaiement
+      summary: Suivre un paiement
+      description: Lecture du statut, interrogée par l'écran en attente (E02, E04) jusqu'à `CONFIRME` ou `ECHEC`.
+      x-exigences: [EF-35]
+      x-roles: [ETUDIANT]
+      parameters:
+        - $ref: '#/components/parameters/PaiementId'
+      responses:
+        '200':
+          description: Paiement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paiement' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/paiements/echeances:
+    get:
+      tags: [paiements]
+      operationId: lireEcheancier
+      summary: Échéancier des loyers d'un bail (E11)
+      description: Créé à la réception de `bail.signe`. Lisible par le locataire et par le bailleur du bail.
+      x-exigences: [EF-36, EF-39, RG-11]
+      x-roles: [ETUDIANT, BAILLEUR]
+      parameters:
+        - name: bailId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Échéancier
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Echeancier' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/paiements/cautions/{bailId}/decompte:
+    get:
+      tags: [paiements]
+      operationId: lireDecompteCaution
+      summary: Décompte de restitution de la caution
+      description: |
+        Calculé à la réception de `bail.termine` (RG-12) :
+        caution − dégradations constatées − loyers impayés, jamais négatif.
+      x-exigences: [EF-42, RG-12]
+      x-roles: [ETUDIANT, BAILLEUR]
+      parameters:
+        - name: bailId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Décompte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecompteCaution' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404':
+          description: Bail inconnu ou pas encore terminé
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/paiements/export:
+    get:
+      tags: [paiements]
+      operationId: exporterMesPaiements
+      summary: Export de l'historique des paiements
+      x-exigences: [EF-43]
+      x-roles: [ETUDIANT]
+      responses:
+        '200':
+          description: Historique au format CSV (séparateur « ; », UTF-8)
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/paiements/callback/{operateur}:
+    post:
+      tags: [operateurs]
+      operationId: recevoirRappelOperateur
+      summary: Rappel signé de l'opérateur
+      description: |
+        Seul moyen de confirmer ou d'échouer un paiement ou un retrait (RG-09).
+        - La signature `X-Momo-Signature` (HMAC-SHA256 du corps brut) est vérifiée avant toute lecture.
+        - La référence opérateur est unique en base : un rappel reçu deux fois répond `200` sans aucun effet.
+        - Un montant différent du montant attendu ne confirme rien ; le paiement reste en attente pour le rapprochement.
+        - `CONFIRME` : quittance numérotée, écriture au grand livre, crédit du solde virtuel, `paiement.confirme`.
+        - `ECHEC` : aucune réservation, aucun déblocage, aucun crédit, aucun reçu ; `paiement.echoue`.
+      x-exigences: [RG-09, RG-10]
+      security: []
+      parameters:
+        - name: operateur
+          in: path
+          required: true
+          schema: { type: string, enum: [mtn, orange] }
+        - name: X-Momo-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RappelOperateur' }
+      responses:
+        '200':
+          description: Rappel traité, ou déjà traité (ignoré)
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401':
+          description: Signature absente ou invalide ; rien n'est modifié
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '404':
+          description: Référence client inconnue
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '409':
+          description: Montant incohérent avec le paiement attendu ; rien n'est confirmé
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/quittances:
+    get:
+      tags: [quittances]
+      operationId: listerMesQuittances
+      summary: Mes quittances et reçus
+      x-exigences: [EF-03, EF-37]
+      x-roles: [ETUDIANT]
+      parameters:
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/TypePaiement' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Page de quittances
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageQuittances' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/quittances/{numero}:
+    get:
+      tags: [quittances]
+      operationId: lireQuittance
+      summary: Lire une quittance
+      x-exigences: [EF-03, EF-37]
+      x-roles: [ETUDIANT]
+      parameters:
+        - $ref: '#/components/parameters/NumeroQuittance'
+      responses:
+        '200':
+          description: Quittance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quittance' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/quittances/{numero}/pdf:
+    get:
+      tags: [quittances]
+      operationId: telechargerQuittance
+      summary: Télécharger la quittance en PDF
+      description: Le PDF est produit en tâche de fond (file `documents.generation`).
+      x-exigences: [EF-37]
+      x-roles: [ETUDIANT]
+      parameters:
+        - $ref: '#/components/parameters/NumeroQuittance'
+      responses:
+        '200':
+          description: Document PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '202':
+          description: PDF en cours de génération ; réessayer après le délai indiqué
+          headers:
+            Retry-After:
+              schema: { type: integer }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/soldes/moi:
+    get:
+      tags: [soldes]
+      operationId: lireMonSolde
+      summary: Solde virtuel du bailleur (B08)
+      x-exigences: [EF-40, EF-41]
+      x-roles: [BAILLEUR]
+      responses:
+        '200':
+          description: Solde
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SoldeBailleur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/soldes/moi/mouvements:
+    get:
+      tags: [soldes]
+      operationId: listerMesMouvements
+      summary: Mouvements du solde virtuel (B08)
+      x-exigences: [EF-41]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Page de mouvements, du plus récent au plus ancien
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageMouvements' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/soldes/collecte:
+    get:
+      tags: [soldes]
+      operationId: lireCompteCollecte
+      summary: Compte de collecte (A02)
+      x-exigences: [EF-57]
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Synthèse du compte de collecte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteCollecte' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/soldes/collecte/transactions:
+    get:
+      tags: [soldes]
+      operationId: listerTransactionsCollecte
+      summary: Transactions du compte de collecte (A02)
+      x-exigences: [EF-57]
+      x-roles: [ADMIN]
+      parameters:
+        - name: nature
+          in: query
+          schema: { $ref: '#/components/schemas/NatureTransaction' }
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutPaiement' }
+        - name: operateur
+          in: query
+          schema: { $ref: '#/components/schemas/Operateur' }
+        - name: bailleurId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: du
+          in: query
+          schema: { type: string, format: date }
+        - name: au
+          in: query
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Page de transactions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageTransactions' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/retraits:
+    post:
+      tags: [retraits]
+      operationId: demanderRetrait
+      summary: Demander un retrait (B08)
+      description: |
+        Versement vers le seul numéro Mobile Money enregistré du bailleur, lu dans utilisateur-service ;
+        la demande ne contient donc aucun numéro (RG-10).
+        Conditions : bailleur validé, montant ≤ solde virtuel et ≤ liquidités du compte de collecte.
+        Le montant est débité du solde dès la demande ; en cas d'échec de l'opérateur,
+        une écriture inverse le recrédite. Chaque retrait est tracé.
+      x-exigences: [EF-41, RG-10]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/CleIdempotence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DemandeRetrait' }
+      responses:
+        '202':
+          description: Retrait créé, en attente de l'opérateur
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Retrait' }
+        '200':
+          description: Même clé d'idempotence déjà reçue ; le retrait d'origine est renvoyé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Retrait' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403':
+          description: Compte bailleur non validé ou suspendu
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '422':
+          description: |
+            Montant supérieur au solde virtuel (`type` = https://logecampus.cm/erreurs/solde-insuffisant)
+            ou aux liquidités du compte de collecte (`type` = https://logecampus.cm/erreurs/liquidites-insuffisantes)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+    get:
+      tags: [retraits]
+      operationId: listerMesRetraits
+      summary: Mes retraits
+      x-exigences: [EF-41]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Page de retraits
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageRetraits' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/retraits/{retraitId}:
+    get:
+      tags: [retraits]
+      operationId: lireRetrait
+      summary: Suivre un retrait
+      x-exigences: [EF-41]
+      x-roles: [BAILLEUR]
+      parameters:
+        - name: retraitId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Retrait
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Retrait' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
 components:
   securitySchemes:
     keycloak:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  parameters:
+    CleIdempotence:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Identifiant unique généré par le client pour cette action (UUID).
+        Un renvoi avec la même clé (double clic, réseau 3G instable) ne crée pas de second débit.
+      schema: { type: string, format: uuid }
+    PaiementId:
+      name: paiementId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    NumeroQuittance:
+      name: numero
+      in: path
+      required: true
+      schema: { type: string, example: Q-2026-000123 }
+    Page:
+      name: page
+      in: query
+      description: Numéro de page, à partir de 0
+      schema: { type: integer, minimum: 0, default: 0 }
+    Taille:
+      name: taille
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    DonneesInvalides:
+      description: Données invalides ; la propriété `champs` donne le message de chaque champ
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    NonAuthentifie:
+      description: Jeton absent ou expiré
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Rôle insuffisant ou ressource d'un autre utilisateur
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Ressource introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    TropDeRequetes:
+      description: Limite de débit de la passerelle atteinte
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
   schemas:
     Probleme:
       type: object
-      description: Erreur au format ProblemDetail (RFC 9457)
+      description: Erreur au format ProblemDetail (RFC 9457), message en français
       properties:
         type: { type: string }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-security:
-  - keycloak: []
+        champs:
+          type: object
+          description: Erreurs de validation, par champ
+          additionalProperties: { type: string }
+        paiementId:
+          type: string
+          format: uuid
+          description: Paiement déjà existant (conflit sur l'inscription)
+
+    MontantFcfa:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Montant en francs CFA entiers
+
+    TypePaiement:
+      type: string
+      enum: [INSCRIPTION, CAUTION, LOYER]
+
+    StatutPaiement:
+      type: string
+      description: |
+        EN_ATTENTE « En attente », CONFIRME « Confirmé », ECHEC « Échec »,
+        REMBOURSE « Remboursé » (caution remboursée sur refus ou annulation, EF-31).
+      enum: [EN_ATTENTE, CONFIRME, ECHEC, REMBOURSE]
+
+    Operateur:
+      type: string
+      enum: [MTN, ORANGE]
+
+    PeriodeLoyer:
+      type: string
+      description: MOIS = loyer mensuel ; ANNEE = loyer mensuel × 12 (RG-11)
+      enum: [MOIS, ANNEE]
+
+    NumeroPayeur:
+      type: string
+      description: Numéro Mobile Money camerounais du payeur ; jamais renvoyé en clair
+      pattern: '^(237)?6\d{8}$'
+      example: '677123456'
+
+    NumeroMasque:
+      type: string
+      description: Numéro masqué, seuls les 2 premiers et 2 derniers chiffres sont visibles
+      example: '67•••••56'
+
+    DemandePaiement:
+      oneOf:
+        - $ref: '#/components/schemas/DemandeInscription'
+        - $ref: '#/components/schemas/DemandeCaution'
+        - $ref: '#/components/schemas/DemandeLoyer'
+      discriminator:
+        propertyName: type
+        mapping:
+          INSCRIPTION: '#/components/schemas/DemandeInscription'
+          CAUTION: '#/components/schemas/DemandeCaution'
+          LOYER: '#/components/schemas/DemandeLoyer'
+
+    DemandeInscription:
+      type: object
+      description: Inscription étudiante unique (EF-02)
+      required: [type, operateur, numeroPayeur, nomComplet]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [INSCRIPTION] }
+        operateur: { $ref: '#/components/schemas/Operateur' }
+        numeroPayeur: { $ref: '#/components/schemas/NumeroPayeur' }
+        nomComplet: { type: string, minLength: 2, maxLength: 120 }
+
+    DemandeCaution:
+      type: object
+      description: Caution de réservation d'un logement (EF-30)
+      required: [type, operateur, numeroPayeur, logementId]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [CAUTION] }
+        operateur: { $ref: '#/components/schemas/Operateur' }
+        numeroPayeur: { $ref: '#/components/schemas/NumeroPayeur' }
+        logementId: { type: string, format: uuid }
+        bailId:
+          type: string
+          format: uuid
+          description: Bail signé auquel la caution se rattache, s'il existe déjà (parcours 2)
+
+    DemandeLoyer:
+      type: object
+      description: Loyer d'un bail actif, pour un mois ou une année (EF-36)
+      required: [type, operateur, numeroPayeur, bailId, periode]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [LOYER] }
+        operateur: { $ref: '#/components/schemas/Operateur' }
+        numeroPayeur: { $ref: '#/components/schemas/NumeroPayeur' }
+        bailId: { type: string, format: uuid }
+        periode: { $ref: '#/components/schemas/PeriodeLoyer' }
+
+    Paiement:
+      type: object
+      required: [id, type, statut, montantFcfa, operateur, numeroPayeurMasque, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TypePaiement' }
+        statut: { $ref: '#/components/schemas/StatutPaiement' }
+        montantFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        operateur: { $ref: '#/components/schemas/Operateur' }
+        numeroPayeurMasque: { $ref: '#/components/schemas/NumeroMasque' }
+        referenceOperateur:
+          type: string
+          nullable: true
+          description: Référence de la transaction chez l'opérateur
+        logementId: { type: string, format: uuid, nullable: true }
+        bailId: { type: string, format: uuid, nullable: true }
+        periode:
+          allOf: [{ $ref: '#/components/schemas/PeriodeLoyer' }]
+          nullable: true
+        moisCouverts:
+          type: array
+          description: Mois de loyer couverts (loyer uniquement), au format AAAA-MM
+          items: { type: string, pattern: '^\d{4}-\d{2}$' }
+        penaliteFcfa:
+          allOf: [{ $ref: '#/components/schemas/MontantFcfa' }]
+          description: Part de pénalité de retard incluse dans le montant (loyer uniquement)
+        quittanceNumero:
+          type: string
+          nullable: true
+          description: Présent seulement si le paiement est confirmé
+        motifEchec:
+          type: string
+          nullable: true
+          description: Message lisible, présent seulement en cas d'échec
+        creeLe: { type: string, format: date-time }
+        traiteLe: { type: string, format: date-time, nullable: true }
+
+    PagePaiements:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/Paiement' }
+
+    Pagination:
+      type: object
+      required: [page, taille, total]
+      properties:
+        page: { type: integer }
+        taille: { type: integer }
+        total: { type: integer, format: int64 }
+
+    RappelOperateur:
+      type: object
+      description: Corps envoyé par l'opérateur (ou par le simulateur) ; signé par `X-Momo-Signature`
+      required: [referenceOperateur, referenceClient, nature, montantFcfa, statut]
+      properties:
+        referenceOperateur: { type: string }
+        referenceClient:
+          type: string
+          description: Identifiant du paiement ou du retrait chez LogeCampus
+        nature: { type: string, enum: [COLLECTE, DECAISSEMENT] }
+        montantFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        statut: { type: string, enum: [CONFIRME, ECHEC] }
+
+    Echeancier:
+      type: object
+      required: [bailId, loyerMensuelFcfa, loyerAnnuelFcfa, echeances]
+      properties:
+        bailId: { type: string, format: uuid }
+        loyerMensuelFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        loyerAnnuelFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        prochaineEcheance:
+          allOf: [{ $ref: '#/components/schemas/Echeance' }]
+          nullable: true
+          description: Première échéance non payée ; absente si tout est payé
+        echeances:
+          type: array
+          items: { $ref: '#/components/schemas/Echeance' }
+
+    Echeance:
+      type: object
+      required: [mois, dateEcheance, montantFcfa, penaliteFcfa, statut]
+      properties:
+        mois: { type: string, pattern: '^\d{4}-\d{2}$', example: '2027-01' }
+        dateEcheance: { type: string, format: date }
+        montantFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        penaliteFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        statut:
+          type: string
+          description: A_PAYER « À payer », PAYE « Payé », EN_RETARD « En retard »
+          enum: [A_PAYER, PAYE, EN_RETARD]
+        quittanceNumero: { type: string, nullable: true }
+
+    DecompteCaution:
+      type: object
+      required: [bailId, cautionFcfa, degradationsFcfa, loyersImpayesFcfa, montantRestitueFcfa, statut, dateSortie]
+      properties:
+        bailId: { type: string, format: uuid }
+        cautionFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        degradationsFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        loyersImpayesFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        montantRestitueFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        statut:
+          type: string
+          description: CALCULE « Calculé », VERSE « Versé »
+          enum: [CALCULE, VERSE]
+        dateSortie: { type: string, format: date }
+        dateLimiteVersement: { type: string, format: date }
+
+    Quittance:
+      type: object
+      required: [numero, paiementId, type, montantFcfa, emiseLe]
+      properties:
+        numero: { type: string, example: Q-2026-000123 }
+        paiementId: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TypePaiement' }
+        montantFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        referenceOperateur: { type: string }
+        logementId: { type: string, format: uuid, nullable: true }
+        bailId: { type: string, format: uuid, nullable: true }
+        moisCouverts:
+          type: array
+          items: { type: string, pattern: '^\d{4}-\d{2}$' }
+        emiseLe: { type: string, format: date-time }
+        pdfDisponible: { type: boolean }
+
+    PageQuittances:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/Quittance' }
+
+    SoldeBailleur:
+      type: object
+      required: [soldeFcfa, numeroRetraitMasque, operateurRetrait, misAJourLe]
+      properties:
+        soldeFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        numeroRetraitMasque: { $ref: '#/components/schemas/NumeroMasque' }
+        operateurRetrait: { $ref: '#/components/schemas/Operateur' }
+        misAJourLe: { type: string, format: date-time }
+
+    Mouvement:
+      type: object
+      required: [id, sens, nature, montantFcfa, le]
+      properties:
+        id: { type: string, format: uuid }
+        sens: { type: string, enum: [CREDIT, DEBIT] }
+        nature:
+          type: string
+          enum: [CAUTION, LOYER, RETRAIT, RETRAIT_ANNULE, REMBOURSEMENT_CAUTION, RESTITUTION_CAUTION]
+        montantFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        logementId: { type: string, format: uuid, nullable: true }
+        reference:
+          type: string
+          nullable: true
+          description: Numéro de quittance ou référence opérateur
+        le: { type: string, format: date-time }
+
+    PageMouvements:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/Mouvement' }
+
+    CompteCollecte:
+      type: object
+      required: [liquiditesFcfa, soldesDusBailleursFcfa, encaissementsNetsFcfa, misAJourLe]
+      properties:
+        liquiditesFcfa:
+          allOf: [{ $ref: '#/components/schemas/MontantFcfa' }]
+          description: Encaissements confirmés − décaissements confirmés (retraits, remboursements, restitutions)
+        soldesDusBailleursFcfa:
+          allOf: [{ $ref: '#/components/schemas/MontantFcfa' }]
+          description: Somme des soldes virtuels des bailleurs
+        encaissementsNetsFcfa:
+          allOf: [{ $ref: '#/components/schemas/MontantFcfa' }]
+          description: Part revenant à LogeCampus = liquidités − soldes dus aux bailleurs
+        misAJourLe: { type: string, format: date-time }
+
+    NatureTransaction:
+      type: string
+      enum: [INSCRIPTION, CAUTION, LOYER, RETRAIT, REMBOURSEMENT_CAUTION, RESTITUTION_CAUTION]
+
+    Transaction:
+      type: object
+      required: [id, nature, montantFcfa, operateur, statut, le]
+      properties:
+        id: { type: string, format: uuid }
+        nature: { $ref: '#/components/schemas/NatureTransaction' }
+        montantFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        referenceOperateur: { type: string, nullable: true }
+        operateur: { $ref: '#/components/schemas/Operateur' }
+        logementId: { type: string, format: uuid, nullable: true }
+        bailleurId: { type: string, format: uuid, nullable: true }
+        statut: { $ref: '#/components/schemas/StatutPaiement' }
+        le: { type: string, format: date-time }
+
+    PageTransactions:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/Transaction' }
+
+    DemandeRetrait:
+      type: object
+      required: [montantFcfa]
+      additionalProperties: false
+      properties:
+        montantFcfa:
+          type: integer
+          format: int64
+          minimum: 1
+
+    Retrait:
+      type: object
+      required: [id, montantFcfa, statut, numeroRetraitMasque, operateur, demandeLe]
+      properties:
+        id: { type: string, format: uuid }
+        montantFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        statut:
+          type: string
+          description: EN_ATTENTE « En attente », CONFIRME « Confirmé », ECHEC « Échec » (montant recrédité)
+          enum: [EN_ATTENTE, CONFIRME, ECHEC]
+        numeroRetraitMasque: { $ref: '#/components/schemas/NumeroMasque' }
+        operateur: { $ref: '#/components/schemas/Operateur' }
+        referenceOperateur: { type: string, nullable: true }
+        motifEchec: { type: string, nullable: true }
+        demandeLe: { type: string, format: date-time }
+        traiteLe: { type: string, format: date-time, nullable: true }
+
+    PageRetraits:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/Retrait' }

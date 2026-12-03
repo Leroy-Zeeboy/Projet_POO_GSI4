@@ -58,7 +58,8 @@
           ]
         },
         "campus": {
-          "type": "string"
+          "type": "string",
+          "description": "Code du campus : YAOUNDE_1, DOUALA, DSCHANG, BUEA, SOA"
         },
         "distanceMinutes": {
           "type": "integer",
@@ -74,6 +75,38 @@
         "placesRestantes": {
           "type": "integer",
           "minimum": 0
+        },
+        "visiteDisponible": {
+          "type": "boolean"
+        },
+        "equipements": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "EAU_INCLUSE",
+              "EAU_COURANTE",
+              "FORAGE",
+              "ELECTRICITE_PREPAYEE",
+              "COMPTEUR_INDIVIDUEL",
+              "DOUCHE_INTERNE",
+              "ESPACE_CUISINE",
+              "GARDIEN",
+              "SECURITE_24H",
+              "PARKING"
+            ]
+          }
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
         }
       },
       "additionalProperties": true
