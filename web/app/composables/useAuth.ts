@@ -1,4 +1,5 @@
-import Keycloak, { KeycloakInstance, KeycloakLoginOptions, KeycloakInitOptions } from 'keycloak-js'
+import Keycloak from 'keycloak-js'
+import type { KeycloakInstance, KeycloakLoginOptions, KeycloakInitOptions } from 'keycloak-js'
 import type { UserRole } from '~/utils/types'
 
 interface AuthState {

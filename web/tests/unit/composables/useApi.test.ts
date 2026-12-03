@@ -4,21 +4,40 @@ import { setActivePinia, createPinia } from 'pinia'
 // Mock Nuxt composables BEFORE importing useApi
 // Note: In test environment, the base URL resolves to http://localhost:8080 (without /api/v1)
 // This is a test environment quirk - production uses /api/v1 via Nuxt runtimeConfig
-const mockUseRuntimeConfig = () => ({
-  public: {
-    useMock: false,
-    apiBase: 'http://localhost:8080',  // Test environment base URL
-    mockApiBase: 'http://localhost:4010',
-  },
+
+// Use vi.hoisted to define mocks at module top level
+const { mockUseRuntimeConfig, mockUseAuth, mockUseState, mockUseRouter, mockToRefs } = vi.hoisted(() => {
+  return {
+    mockUseRuntimeConfig: () => ({
+      public: {
+        useMock: false,
+        apiBase: 'http://localhost:8080',  // Test environment base URL
+        mockApiBase: 'http://localhost:4010',
+      },
+    }),
+    mockUseAuth: () => ({
+      getAuthHeader: () => ({ Authorization: 'Bearer test-token' }),
+    }),
+    mockUseState: <T>(key: string, factory: () => T) => {
+      return { value: factory() } as { value: T }
+    },
+    mockUseRouter: () => ({
+      push: vi.fn(),
+    }),
+    mockToRefs: (obj: Record<string, any>) => obj,
+  }
 })
 
-const mockUseAuth = () => ({
-  getAuthHeader: vi.fn(() => ({ Authorization: 'Bearer test-token' })),
-})
+// Mock the useAuth composable
+vi.mock('~/composables/useAuth', () => ({
+  useAuth: mockUseAuth,
+}))
 
 // Use globalThis directly instead of vi.stubGlobal
 globalThis.useRuntimeConfig = mockUseRuntimeConfig
-globalThis.useAuth = mockUseAuth
+globalThis.useState = mockUseState
+globalThis.useRouter = mockUseRouter
+globalThis.toRefs = mockToRefs
 
 // Mock fetch globally
 const mockFetch = vi.fn()

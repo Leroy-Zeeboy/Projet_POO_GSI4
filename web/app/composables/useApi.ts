@@ -1,4 +1,5 @@
 import type { PaginatedResponse, ApiError } from '~/utils/types'
+import { useAuth } from './useAuth'
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>
