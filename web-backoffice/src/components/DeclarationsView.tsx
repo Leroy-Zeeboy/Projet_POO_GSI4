@@ -26,11 +26,13 @@ import type {
   UtilisateurSysteme,
 } from '../types/etatCivil';
 import {
-  computeDeadlineInfo,
-  detectDuplicateCitizen,
   getActeTypeLabel,
   getDeclarationStatutLabel,
 } from '../services/etatCivilApi';
+import {
+  computeDeadlineInfo,
+  detectDuplicateCitizen,
+} from '../services/mockBackend';
 
 interface DeclarationsViewProps {
   declarations: Declaration[];

@@ -6,7 +6,9 @@ import type {
   Citoyen,
   MairieTenant,
 } from '../types/etatCivil';
-import { detectDuplicateCitizen } from '../services/etatCivilApi';
+import {
+  detectDuplicateCitizen,
+} from '../services/mockBackend';
 
 interface NumerisationViewProps {
   mairies: MairieTenant[];

@@ -26,12 +26,14 @@ import type {
 } from './types/etatCivil';
 import { INITIAL_ROLE_PERMISSIONS } from './data/mockRegistryData';
 import {
+  signActe,
+} from './services/etatCivilApi';
+import {
   generateNationalActNumber,
   generateNipu,
   generateSha256Signature,
   generateTemporaryCode,
-  signActe,
-} from './services/etatCivilApi';
+} from './services/mockBackend';
 import { AuthPortalView } from './components/AuthPortalView';
 import { SidebarLayout } from './components/SidebarLayout';
 import { SuperAdminMairiesView } from './components/SuperAdminMairiesView';

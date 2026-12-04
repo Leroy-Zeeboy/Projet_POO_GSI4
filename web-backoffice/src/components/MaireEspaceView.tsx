@@ -26,11 +26,13 @@ import type {
   UtilisateurSysteme,
 } from '../types/etatCivil';
 import {
+  getRoleLabel,
+} from '../services/etatCivilApi';
+import {
   computeDeadlineInfo,
   computeMairieEvolution,
   detectDuplicateCitizen,
-  getRoleLabel,
-} from '../services/etatCivilApi';
+} from '../services/mockBackend';
 
 export interface OtherMairieSummary {
   id: string;

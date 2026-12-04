@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { QrCode, Search, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react';
 import type { ActeEtatCivil } from '../types/etatCivil';
-import { getActeTypeLabel, verifyPublicAct } from '../services/etatCivilApi';
+import {
+  getActeTypeLabel,
+} from '../services/etatCivilApi';
+import {
+  verifyPublicAct,
+} from '../services/mockBackend';
 
 interface VerificationPubliqueViewProps {
   actes: ActeEtatCivil[];

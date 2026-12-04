@@ -18,7 +18,13 @@ import type {
   MairieTenant,
   UtilisateurSysteme,
 } from '../types/etatCivil';
-import { computeMairieEvolution, formatFcfa, getRoleLabel } from '../services/etatCivilApi';
+import {
+  formatFcfa,
+  getRoleLabel,
+} from '../services/etatCivilApi';
+import {
+  computeMairieEvolution,
+} from '../services/mockBackend';
 
 interface ConseilEspaceViewProps {
   mairie: MairieTenant;

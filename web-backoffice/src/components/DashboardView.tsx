@@ -2,7 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Building2, CheckCircle2, FileCheck2, TrendingUp } from 'lucide-react';
 import type { ActeEtatCivil, Declaration, DemandeCopie, MairieTenant } from '../types/etatCivil';
 import { CAMEROON_REGIONS } from '../data/mockRegistryData';
-import { computeMairieEvolution, formatFcfa } from '../services/etatCivilApi';
+import {
+  formatFcfa,
+} from '../services/etatCivilApi';
+import {
+  computeMairieEvolution,
+} from '../services/mockBackend';
 
 interface DashboardViewProps {
   mairies: MairieTenant[];

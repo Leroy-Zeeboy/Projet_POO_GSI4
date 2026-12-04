@@ -31,7 +31,12 @@ import type {
   MairieTenant,
 } from '../types/etatCivil';
 import { CAMEROON_REGIONS } from '../data/mockRegistryData';
-import { computeMairieEvolution, formatFcfa } from '../services/etatCivilApi';
+import {
+  formatFcfa,
+} from '../services/etatCivilApi';
+import {
+  computeMairieEvolution,
+} from '../services/mockBackend';
 
 interface SuperStatsViewProps {
   mairies: MairieTenant[];
