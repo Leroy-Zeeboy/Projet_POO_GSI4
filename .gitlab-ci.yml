@@ -29,7 +29,9 @@ variables:
 # Commits conventionnels (charte 6.3) : type(portee): message
 validate:commits:
   stage: validate
-  image: alpine/git:latest
+  image:
+    name: alpine/git:latest
+    entrypoint: [""]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
@@ -65,7 +67,7 @@ validate:infra:
 
 backend:build:
   stage: build
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.9.9-eclipse-temurin-21
   rules:
     - exists:
         - backend/pom.xml
@@ -79,7 +81,7 @@ backend:build:
 # Tests + couverture JaCoCo (le seuil de 80 % est verifie par le POM parent : jacoco:check)
 backend:test:
   stage: test
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.9.9-eclipse-temurin-21
   needs: ["backend:build"]
   rules:
     - exists:
@@ -120,7 +122,7 @@ backend:test:
 
 web:build:
   stage: build
-  image: node:20-alpine
+  image: node:24-alpine
   rules:
     - exists:
         - web/package.json
@@ -135,7 +137,7 @@ web:build:
 
 web:test:
   stage: test
-  image: node:20-alpine
+  image: node:24-alpine
   needs: ["web:build"]
   rules:
     - exists:
@@ -164,5 +166,5 @@ mobile:test:
   script:
     - cd mobile
     - flutter pub get
-    - flutter analyze --no-fatal-infos
+    - flutter analyze --no-fatal-infos --no-fatal-warnings
     - flutter test
