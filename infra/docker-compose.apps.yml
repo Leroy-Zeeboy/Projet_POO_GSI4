@@ -1,0 +1,211 @@
+# ==========================================
+# VoyageCam - services applicatifs (backend de A)
+# A lancer AVEC l'infra, depuis le dossier infra/ :
+#   docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --build <services>
+# Exemple (le minimum pour tester une tranche) :
+#   ... up -d --build eureka-server config-server api-gateway agence-service trajet-service
+# ==========================================
+
+x-java-service: &java-service
+  restart: unless-stopped
+  mem_limit: 512m
+  networks:
+    - voyagecam-network
+
+# Variables communes a tous les services metier (memes noms que dans leurs application.yml)
+x-spring-env: &spring-env
+  CONFIG_SERVER_URI: http://config-server:8888
+  EUREKA_URI: http://eureka-server:8761/eureka
+  KAFKA_BOOTSTRAP: kafka:29092
+  DB_HOST: postgresql
+  DB_PORT: "5432"
+
+x-depends-platform: &depends-platform
+  postgresql:
+    condition: service_healthy
+  eureka-server:
+    condition: service_healthy
+  config-server:
+    condition: service_healthy
+  kafka-init:
+    condition: service_completed_successfully
+
+services:
+  # ---------- Socle Spring Cloud ----------
+  eureka-server:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: platform/eureka-server/Dockerfile
+    container_name: voyagecam-eureka
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  config-server:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: platform/config-server/Dockerfile
+    container_name: voyagecam-config
+    environment:
+      CONFIG_REPO_PATH: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8888/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  api-gateway:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: platform/api-gateway/Dockerfile
+    container_name: voyagecam-gateway
+    environment:
+      CONFIG_SERVER_URI: http://config-server:8888
+      EUREKA_URI: http://eureka-server:8761/eureka
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/voyagecam/protocol/openid-connect/certs
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  # ---------- Services metier ----------
+  agence-service:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: services/agence-service/Dockerfile
+    container_name: voyagecam-agence
+    environment:
+      <<: *spring-env
+      DB_NAME: agence_db
+      DB_USER: agence_db
+      DB_PASS: agence_db
+    ports:
+      - "8081:8081"
+    depends_on: *depends-platform
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  trajet-service:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: services/trajet-service/Dockerfile
+    container_name: voyagecam-trajet
+    environment:
+      <<: *spring-env
+      DB_NAME: trajet_db
+      DB_USER: trajet_db
+      DB_PASS: trajet_db
+      REDIS_HOST: redis
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: voyagecam
+      RABBIT_PASS: voyagecam_dev
+      SPRING_RABBITMQ_VIRTUAL_HOST: voyagecam
+    ports:
+      - "8082:8082"
+    depends_on:
+      <<: *depends-platform
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  reservation-service:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: services/reservation-service/Dockerfile
+    container_name: voyagecam-reservation
+    environment:
+      <<: *spring-env
+      DB_NAME: reservation_db
+      DB_USER: reservation_db
+      DB_PASS: reservation_db
+      QR_HMAC_SECRET: voyagecam-secret-hmac-2026-dev
+    ports:
+      - "8083:8083"
+    depends_on: *depends-platform
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  paiement-service:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: services/paiement-service/Dockerfile
+    container_name: voyagecam-paiement
+    environment:
+      <<: *spring-env
+      DB_NAME: paiement_db
+      DB_USER: paiement_db
+      DB_PASS: paiement_db
+    ports:
+      - "8084:8084"
+    depends_on: *depends-platform
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  embarquement-service:
+    <<: *java-service
+    build:
+      context: ../backend
+      dockerfile: services/embarquement-service/Dockerfile
+    container_name: voyagecam-embarquement
+    environment:
+      <<: *spring-env
+      DB_NAME: embarquement_db
+      DB_USER: embarquement_db
+      DB_PASS: embarquement_db
+      QR_HMAC_SECRET: voyagecam-secret-hmac-2026-dev
+    ports:
+      - "8085:8085"
+    depends_on: *depends-platform
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
