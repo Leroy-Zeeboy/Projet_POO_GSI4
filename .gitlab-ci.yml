@@ -29,7 +29,9 @@ variables:
 # Commits conventionnels (charte 6.3) : type(portee): message
 validate:commits:
   stage: validate
-  image: alpine/git:latest
+  image:
+    name: alpine/git:latest
+    entrypoint: [""]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
