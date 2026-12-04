@@ -678,7 +678,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     <div className="min-h-screen bg-white text-slate-900 font-sans flex flex-col">
       {/* Top Bar sobre */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <a
             href="#accueil"
             className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-slate-900"
@@ -719,19 +719,19 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
         {/* Moitié gauche blanche : contenu actuel centré verticalement */}
         <section className="bg-white flex flex-col justify-between px-6 sm:px-12 lg:px-16 py-10 sm:py-14">
           <div className="flex-1 flex items-center">
-            <div className="max-w-[460px] w-full mx-auto space-y-6">
-              <p className="text-xs font-semibold text-[#1D4ED8]">
+            <div className="max-w-[560px] w-full mx-auto space-y-7">
+              <p className="text-sm font-semibold tracking-wide text-[#1D4ED8]">
                 République du Cameroun · État civil numérique
               </p>
 
               <h1
                 className="font-display font-bold tracking-tight text-slate-900 leading-[1.1] text-balance"
-                style={{ fontSize: 'clamp(2rem, 3.4vw, 3rem)' }}
+                style={{ fontSize: 'clamp(2.4rem, 4.2vw, 3.6rem)' }}
               >
                 L’état civil numérique, simple et fiable.
               </h1>
 
-              <ul className="space-y-2.5 text-sm sm:text-base text-slate-700 pt-1">
+              <ul className="space-y-3 text-base sm:text-lg text-slate-700 pt-1">
                 <li>– Déclarations</li>
                 <li>– Gestion par mairie</li>
                 <li>– Suivi du Conseil</li>
@@ -746,7 +746,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                       ? onReturnToWorkspace()
                       : openLoginScreen()
                   }
-                  className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#1D4ED8] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#1E40AF] transition-colors whitespace-nowrap shadow-md shadow-blue-700/20 w-full sm:w-auto"
+                  className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#1D4ED8] px-8 py-4 text-base font-semibold text-white hover:bg-[#1E40AF] transition-colors whitespace-nowrap shadow-md shadow-blue-700/20 w-full sm:w-auto"
                 >
                   <span>{activeUser ? 'Mon espace' : 'Se connecter'}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />
@@ -755,10 +755,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
             </div>
           </div>
 
-          <div className="pt-8 max-w-[460px] w-full mx-auto flex items-center justify-between text-xs text-slate-400">
-            <span>EtatCivil+ · Cameroun</span>
-            <span>Plateforme de gestion communale</span>
-          </div>
+          
         </section>
 
         {/* Moitié droite : grande photo animée pleine hauteur et pleine largeur sans fond bleu */}
@@ -784,6 +781,20 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-slate-200 bg-slate-50">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#1D4ED8] text-white">
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </span>
+            <span className="font-display font-semibold text-slate-700">EtatCivil+</span>
+            <span>· République du Cameroun</span>
+          </div>
+          <p className="text-center">Déclaration et délivrance numériques des actes d’état civil</p>
+          <p>© {new Date().getFullYear()} EtatCivil+</p>
+        </div>
+      </footer>
     </div>
   );
 };
