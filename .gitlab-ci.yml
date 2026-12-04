@@ -56,7 +56,7 @@ validate:infra:
         - infra/docker-compose.yml
   script:
     - apk add --no-cache jq > /dev/null
-    - docker compose -f infra/docker-compose.yml config -q
+    - docker compose -f infra/docker-compose.yml -f infra/docker-compose.apps.yml config -q
     - jq empty infra/keycloak/realm-export.json
     - jq empty infra/rabbitmq/definitions.json
     - echo "Infrastructure valide"
