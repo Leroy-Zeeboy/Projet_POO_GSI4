@@ -32,7 +32,7 @@ Prérequis : voir [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ```bash
 # 1. Configuration locale
-cp .env.example .env
+cp .env.example .env   # puis remplir les secrets (mots de passe, MOMO_SECRET) ; .env n'est jamais versionné
 
 # 2. Socle : bases, Kafka, Apicurio, RabbitMQ, Keycloak, MinIO, Consul, Elasticsearch, Mailpit, simulateur
 make socle

@@ -1,0 +1,70 @@
+<mxfile host="Electron">
+  <diagram name="cas-administration" id="ZRKOU1G6hDYYeoYn2br6">
+    <mxGraphModel dx="2241" dy="784" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-1" parent="1" style="text;html=1;align=left;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#0D573A;" value="Cas d&#39;utilisation - Piloter la plateforme" vertex="1">
+          <mxGeometry height="30" width="1300" x="-30" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Suivre le compte de collecte&amp;nbsp;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="230" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Lister les transactions" vertex="1">
+          <mxGeometry height="56" width="250" x="610" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-4" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-2" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="Q8HRGuNy1rxnyW0U4Gzl-3" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-5" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Modérer annonces et avis&amp;nbsp;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="230" y="192" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Suspendre un bailleur&amp;nbsp;" vertex="1">
+          <mxGeometry height="56" width="250" x="610" y="192" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-7" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-6" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="Q8HRGuNy1rxnyW0U4Gzl-5" value="«extend»&lt;br&gt;[bailleur signalé]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Consulter le tableau de bord&amp;nbsp;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="230" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Consulter le journal d&#39;audit&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="230" y="396" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-10" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Paramétrer la plateforme&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="230" y="498" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=none;fontStyle=1;" value="LogeCampus" vertex="1">
+          <mxGeometry height="556" width="690" x="190" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-12" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Administrateur" vertex="1">
+          <mxGeometry height="60" width="30" x="-10" y="296" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-13" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-12" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="Q8HRGuNy1rxnyW0U4Gzl-2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-14" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-12" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="Q8HRGuNy1rxnyW0U4Gzl-5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-15" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-12" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="Q8HRGuNy1rxnyW0U4Gzl-8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-16" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-12" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="Q8HRGuNy1rxnyW0U4Gzl-9" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-17" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-12" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="Q8HRGuNy1rxnyW0U4Gzl-10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#5B6B64;fontColor=#152A22;" value="«system»&lt;br&gt;&lt;b&gt;Passerelle SMS et e-mail&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="220" x="990" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-19" edge="1" parent="1" source="Q8HRGuNy1rxnyW0U4Gzl-6" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="Q8HRGuNy1rxnyW0U4Gzl-18" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Q8HRGuNy1rxnyW0U4Gzl-20" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF6DB;strokeColor=#C9A43F;align=left;spacingLeft=6;fontSize=11;" value="Un bailleur suspendu voit ses annonces retirées du catalogue ; ses baux en cours restent honorés (RG-16)." vertex="1">
+          <mxGeometry height="60" width="690" x="200" y="660" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

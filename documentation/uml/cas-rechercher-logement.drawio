@@ -1,0 +1,76 @@
+<mxfile host="Electron" agent="LogeCampus">
+  <diagram id="cas-rechercher-logement" name="cas-rechercher-logement">
+    <mxGraphModel dx="1414" dy="784" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" parent="1" style="text;html=1;align=left;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#0D573A;" value="Cas d&#39;utilisation — Rechercher un logement" vertex="1">
+          <mxGeometry height="30" width="1300" x="40" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Consulter le catalogue public&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="129" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Filtrer par campus, type, budget" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" edge="1" parent="1" source="c4" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c3" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Basculer loyer mensuel ou annuel" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" edge="1" parent="1" source="c6" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c3" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Voir la fiche détaillée&amp;nbsp;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="348" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Filtrer par équipements, distance, disponibilité" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" edge="1" parent="1" source="c9" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c8" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Voir les logements sur la carte" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="348" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" edge="1" parent="1" source="c11" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c8" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Ajouter aux favoris" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="426" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" edge="1" parent="1" source="c13" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c8" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=none;fontStyle=1;" value="LogeCampus" vertex="1">
+          <mxGeometry height="484" width="690" x="280" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Visiteur" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="131" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Étudiant inscrit" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" edge="1" parent="1" source="c16" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" edge="1" parent="1" source="c17" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" edge="1" parent="1" source="c17" style="html=1;endArrow=block;endFill=0;endSize=12;" target="c16" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#5B6B64;fontColor=#152A22;" value="«system»&lt;br&gt;&lt;b&gt;OpenStreetMap&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="220" x="1060" y="341" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" edge="1" parent="1" source="c11" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c21" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF6DB;strokeColor=#C9A43F;align=left;spacingLeft=6;fontSize=11;" value="Le visiteur ne voit ni adresse, ni équipements, ni photos détaillées, ni caution. Aucun téléphone de bailleur." vertex="1">
+          <mxGeometry height="60" width="690" x="270" y="544" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

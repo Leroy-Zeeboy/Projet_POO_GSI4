@@ -1,0 +1,58 @@
+<mxfile host="Electron" agent="LogeCampus">
+  <diagram id="cas-candidature-cite" name="cas-candidature-cite">
+    <mxGraphModel dx="1414" dy="784" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" parent="1" style="text;html=1;align=left;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#0D573A;" value="Cas d&#39;utilisation — Candidater à la cité universitaire (EF-50, 51, 53, 55)" vertex="1">
+          <mxGeometry height="30" width="1300" x="40" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Candidater à la cité&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Fournir matricule, niveau et pièces" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" edge="1" parent="1" source="c3" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c4" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Suivre sa candidature&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="192" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Voir son rang indicatif" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="192" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" edge="1" parent="1" source="c6" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c7" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Accepter la chambre attribuée&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Se désister" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" edge="1" parent="1" source="c10" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c9" value="«extend»&lt;br&gt;[délai dépassé ou refus]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=none;fontStyle=1;" value="LogeCampus" vertex="1">
+          <mxGeometry height="352" width="690" x="270" y="41" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Étudiant inscrit" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="194" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" edge="1" parent="1" source="c13" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" edge="1" parent="1" source="c13" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" edge="1" parent="1" source="c13" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c9" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF6DB;strokeColor=#C9A43F;align=left;spacingLeft=6;fontSize=11;" value="Le rang affiché est indicatif et non contractuel." vertex="1">
+          <mxGeometry height="60" width="690" x="270" y="412" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

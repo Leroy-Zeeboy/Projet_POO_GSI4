@@ -1,0 +1,57 @@
+# Environnement : aucun .env ne part sur git, dans aucun dossier.
+# Seuls les .env.example (sans secrets) sont versionnés.
+.env
+.env.*
+*.env
+!.env.example
+
+# Secrets et clés
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+infrastructure/ansible/inventaire.ini
+
+# Java / Maven
+target/
+*.class
+*.log
+hs_err_pid*
+
+# Node (web et mobile)
+node_modules/
+dist/
+coverage/
+npm-debug.log*
+.vite/
+*.tsbuildinfo
+
+# Expo / React Native
+.expo/
+.expo-shared/
+mobile/web-build/
+mobile/android/
+mobile/ios/
+
+# Tests de bout en bout (résultats générés)
+cypress/videos/
+cypress/screenshots/
+*.jtl
+
+# Sauvegardes et fichiers temporaires de draw.io
+*.bkp
+*.dtmp
+.$*
+
+# IDE et système
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*~
+
+# Fichiers locaux de Claude Code
+.claude/settings.local.json

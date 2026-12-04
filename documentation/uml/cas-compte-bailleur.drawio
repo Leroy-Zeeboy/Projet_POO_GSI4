@@ -1,0 +1,85 @@
+<mxfile host="Electron" agent="LogeCampus">
+  <diagram id="cas-compte-bailleur" name="cas-compte-bailleur">
+    <mxGraphModel dx="1414" dy="784" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" parent="1" style="text;html=1;align=left;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#0D573A;" value="Cas d&#39;utilisation - Faire valider un compte bailleur" vertex="1">
+          <mxGeometry height="30" width="1300" x="40" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Créer son compte bailleur&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="129" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Fournir pièce d&#39;identité et preuve de propriété ou mandat" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" edge="1" parent="1" source="c3" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c4" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Corriger et soumettre à nouveau" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" edge="1" parent="1" source="c6" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c3" value="«extend»&lt;br&gt;[correction demandée]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Valider un bailleur&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="387" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Examiner les pièces et la concordance du nom" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" edge="1" parent="1" source="c8" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c9" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Demander une correction" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="348" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" edge="1" parent="1" source="c11" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c8" value="«extend»&lt;br&gt;[pièce incomplète]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Refuser le compte" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="426" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" edge="1" parent="1" source="c13" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c8" value="«extend»&lt;br&gt;[fraude ou non-concordance]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Notifier la validation" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="504" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" edge="1" parent="1" source="c8" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c15" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=none;fontStyle=1;" value="LogeCampus" vertex="1">
+          <mxGeometry height="562" width="690" x="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Bailleur" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="131" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Administrateur" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="389" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" edge="1" parent="1" source="c18" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" edge="1" parent="1" source="c19" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#5B6B64;fontColor=#152A22;" value="«system»&lt;br&gt;&lt;b&gt;Passerelle SMS et e-mail&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="220" x="1060" y="419" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" edge="1" parent="1" source="c11" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c22" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" edge="1" parent="1" source="c13" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c22" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" edge="1" parent="1" source="c15" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c22" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF6DB;strokeColor=#C9A43F;align=left;spacingLeft=6;fontSize=11;" value="Aucune publication avant validation. Le téléphone du bailleur ne sert qu&#39;à l&#39;inscription et aux retraits." vertex="1">
+          <mxGeometry height="60" width="690" x="270" y="622" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
