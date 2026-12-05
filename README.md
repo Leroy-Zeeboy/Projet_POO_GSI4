@@ -2,24 +2,11 @@
 
 Plateforme d'état civil en microservices (Spring Boot 4, Java 21).
 
-## Modules
+## Services et documentation API
 
-| Module | Port | Rôle |
-| --- | --- | --- |
-| `platform/discovery-server` | 8761 | Annuaire Eureka |
-| `platform/config-server` | 8888 | Configuration centralisée (`config-repo/`) |
-| `platform/api-gateway` | 8080 | Point d'entrée HTTP |
-| `services/acte-service` | 8081 | Actes |
-| `services/citoyen-service` | 8082 | Citoyens |
-| `services/declaration-service` | 8083 | Déclarations |
-| `services/document-service` | 8084 | Documents |
-| `services/paiement-service` | 8085 | Paiements |
-| `services/verification-service` | 8086 | Vérifications |
-| `services/audit-service` | 8087 | Audit |
-| `services/referentiel-service` | 8088 | Référentiels |
-| `services/notification-service` | 8089 | Notifications |
+La gateway est le point d'entrée HTTP. Les services métier écoutent sur des ports internes au réseau Docker et ne sont pas publiés directement sur l'hôte. Le détail des ports, des routes API, des corps JSON et des tests Postman se trouve dans [Tester l'API avec Postman](docs/API_POSTMAN.md).
 
-Chaque service métier répond sur `GET /api/.../info`. La gateway relaie le même chemin, par exemple `GET http://localhost:8080/api/actes/info`.
+Les contrats et flux interservices (Feign, Kafka, RabbitMQ, outbox et idempotence) sont décrits dans [Communications interservices](docs/INTERSERVICE_MESSAGING.md).
 
 ## Démarrage avec Docker
 
@@ -32,7 +19,7 @@ docker compose -f infra/docker-compose.yml build
 docker compose -f infra/docker-compose.yml up -d
 ```
 
-La gateway est accessible sur `http://localhost:8080`, Keycloak sur `http://localhost:8180`, Eureka sur `http://localhost:8761` et le Config Server sur `http://localhost:8888`. Le realm `etatcivil` et le client public `etatcivil-client` sont importés au premier démarrage. Créer un utilisateur dans la console Keycloak (`http://localhost:8180`) pour obtenir un jeton. L'API n'accepte les requêtes qu'avec un JWT valide (`Authorization: Bearer <jeton>`). Les ports des microservices ne sont pas publiés sur l'hôte : ils sont accessibles à travers la gateway.
+La gateway est accessible sur `http://localhost:8080`, Keycloak sur `http://localhost:8180`, Eureka sur `http://localhost:8761` et le Config Server sur `http://localhost:8888`. Le realm `etatcivil` et le client public `etatcivil-client` sont importés au premier démarrage. L'API n'accepte les requêtes qu'avec un JWT valide (`Authorization: Bearer <jeton>`). Consulte [Tester l'API avec Postman](docs/API_POSTMAN.md) pour configurer le client OAuth2, obtenir un jeton et appeler les endpoints.
 
 Vérifier la découverte OpenID du realm :
 
@@ -40,7 +27,7 @@ Vérifier la découverte OpenID du realm :
 curl http://localhost:8180/realms/etatcivil/.well-known/openid-configuration
 ```
 
-L'image MinIO est tirée de `quay.io/minio/minio`, le registre officiel de MinIO, plutôt que du dépôt Docker Hub `minio/minio` qui peut refuser l'accès.
+Compose utilise l'image MinIO `firstfinger/minio:latest-amd64`.
 
 Suivre le démarrage des services :
 

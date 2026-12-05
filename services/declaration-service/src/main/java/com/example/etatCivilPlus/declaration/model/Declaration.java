@@ -36,6 +36,21 @@ public class Declaration {
     @Column(nullable = false)
     private String statut = "EN_COURS";
 
+    @Column(name = "date_limite_legale")
+    private LocalDate dateLimiteLegale;
+
+    @Column(name = "motif_rejet", length = 1000)
+    private String motifRejet;
+
+    @Column(name = "centre_id")
+    private String centreId;
+
+    @Column(name = "source_synchro")
+    private String sourceSynchro = "WEB";
+
+    @Column(name = "acte_id")
+    private String acteId;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -74,6 +89,21 @@ public class Declaration {
 
     public String getStatut() { return statut; }
     public void setStatut(String statut) { this.statut = statut; }
+
+    public LocalDate getDateLimiteLegale() { return dateLimiteLegale; }
+    public void setDateLimiteLegale(LocalDate dateLimiteLegale) { this.dateLimiteLegale = dateLimiteLegale; }
+
+    public String getMotifRejet() { return motifRejet; }
+    public void setMotifRejet(String motifRejet) { this.motifRejet = motifRejet; }
+
+    public String getCentreId() { return centreId; }
+    public void setCentreId(String centreId) { this.centreId = centreId; }
+
+    public String getSourceSynchro() { return sourceSynchro; }
+    public void setSourceSynchro(String sourceSynchro) { this.sourceSynchro = sourceSynchro; }
+
+    public String getActeId() { return acteId; }
+    public void setActeId(String acteId) { this.acteId = acteId; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

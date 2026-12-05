@@ -41,6 +41,16 @@
 			<artifactId>security-config</artifactId>
 			<version>${project.version}</version>
 		</dependency>
+		<dependency>
+			<groupId>com.example</groupId>
+			<artifactId>event-messaging</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.example</groupId>
+			<artifactId>service-clients</artifactId>
+			<version>${project.version}</version>
+		</dependency>
 		<!-- Dépendances métier : Kafka, RabbitMQ, OpenFeign, client MinIO, PDF et QR -->
 		<dependency>
 			<groupId>org.springframework.kafka</groupId>
@@ -61,6 +71,16 @@
 		<dependency>
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>pdfbox</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>3.5.3</version>
+		</dependency>
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>javase</artifactId>
+			<version>3.5.3</version>
 		</dependency>
 		<!-- <dependency>
 			<groupId>com.github.kenglxn.QRGen</groupId>
@@ -92,10 +112,6 @@
 			<artifactId>spring-cloud-starter-contract-verifier</artifactId>
 			<scope>test</scope>
 		</dependency> -->
-		<dependency>
-			<groupId>org.springframework.cloud</groupId>
-			<artifactId>spring-cloud-starter-openfeign</artifactId>
-		</dependency>
 	</dependencies>
 	<build>
 		<plugins>

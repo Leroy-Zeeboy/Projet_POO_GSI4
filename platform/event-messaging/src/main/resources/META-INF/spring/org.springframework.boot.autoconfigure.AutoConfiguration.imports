@@ -1,0 +1,2 @@
+com.example.etatCivilPlus.events.outbox.EventOutboxAutoConfiguration
+com.example.etatCivilPlus.events.rabbit.RabbitMessagingConfiguration

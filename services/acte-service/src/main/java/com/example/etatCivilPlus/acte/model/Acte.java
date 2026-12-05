@@ -33,6 +33,27 @@ public class Acte {
     @Column(length = 4000)
     private String contenu;
 
+    @Column(name = "declaration_id")
+    private String declarationId;
+
+    @Column(name = "numero_national", unique = true)
+    private String numeroNational;
+
+    @Column(name = "qr_code_url")
+    private String qrCodeUrl;
+
+    @Column(name = "date_signature")
+    private LocalDateTime dateSignature;
+
+    @Column(name = "officier_signataire_id")
+    private String officierSignataireId;
+
+    @Column(nullable = false)
+    private boolean immuable;
+
+    @Column(name = "statut_validite", nullable = false)
+    private String statutValidite = "ACTIF";
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -68,6 +89,27 @@ public class Acte {
 
     public String getContenu() { return contenu; }
     public void setContenu(String contenu) { this.contenu = contenu; }
+
+    public String getDeclarationId() { return declarationId; }
+    public void setDeclarationId(String declarationId) { this.declarationId = declarationId; }
+
+    public String getNumeroNational() { return numeroNational; }
+    public void setNumeroNational(String numeroNational) { this.numeroNational = numeroNational; }
+
+    public String getQrCodeUrl() { return qrCodeUrl; }
+    public void setQrCodeUrl(String qrCodeUrl) { this.qrCodeUrl = qrCodeUrl; }
+
+    public LocalDateTime getDateSignature() { return dateSignature; }
+    public void setDateSignature(LocalDateTime dateSignature) { this.dateSignature = dateSignature; }
+
+    public String getOfficierSignataireId() { return officierSignataireId; }
+    public void setOfficierSignataireId(String officierSignataireId) { this.officierSignataireId = officierSignataireId; }
+
+    public boolean isImmuable() { return immuable; }
+    public void setImmuable(boolean immuable) { this.immuable = immuable; }
+
+    public String getStatutValidite() { return statutValidite; }
+    public void setStatutValidite(String statutValidite) { this.statutValidite = statutValidite; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

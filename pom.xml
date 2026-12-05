@@ -22,6 +22,9 @@
 		<module>platform/config-server</module>
 		<module>platform/security-config</module>
 		<module>platform/api-gateway</module>
+		<module>platform/event-contracts</module>
+		<module>platform/event-messaging</module>
+		<module>platform/service-clients</module>
 		<module>services/acte-service</module>
 		<module>services/citoyen-service</module>
 		<module>services/declaration-service</module>

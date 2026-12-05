@@ -61,15 +61,15 @@ public class ReferentielController {
 
     @PostMapping
     public ResponseEntity<ReferentielDTO> create(@Valid @RequestBody ReferentielRequest request) {
-        if (referentielRepository.existsByCode(request.getCode())) {
+        if (referentielRepository.existsByCode(request.code())) {
             return ResponseEntity.badRequest().build();
         }
         Referentiel referentiel = new Referentiel(
-                request.getCode(),
-                request.getLibelle(),
-                request.getCategorie(),
-                request.getDescription(),
-                request.getActif() != null ? request.getActif() : true
+                request.code(),
+                request.libelle(),
+                request.categorie(),
+                request.description(),
+                request.actif() != null ? request.actif() : true
         );
         Referentiel saved = referentielRepository.save(referentiel);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(saved));
@@ -79,11 +79,11 @@ public class ReferentielController {
     public ResponseEntity<ReferentielDTO> update(@PathVariable Long id, @Valid @RequestBody ReferentielRequest request) {
         return referentielRepository.findById(id)
                 .map(referentiel -> {
-                    referentiel.setCode(request.getCode());
-                    referentiel.setLibelle(request.getLibelle());
-                    referentiel.setCategorie(request.getCategorie());
-                    referentiel.setDescription(request.getDescription());
-                    referentiel.setActif(request.getActif());
+                    referentiel.setCode(request.code());
+                    referentiel.setLibelle(request.libelle());
+                    referentiel.setCategorie(request.categorie());
+                    referentiel.setDescription(request.description());
+                    referentiel.setActif(request.actif());
                     Referentiel updated = referentielRepository.save(referentiel);
                     return ResponseEntity.ok(toDTO(updated));
                 })

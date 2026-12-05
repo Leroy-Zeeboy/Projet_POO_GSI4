@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @RestController
@@ -53,19 +54,19 @@ public class CitoyenController {
 
     @PostMapping
     public ResponseEntity<CitoyenDTO> create(@Valid @RequestBody CitoyenRequest request) {
-        if (citoyenRepository.existsByEmail(request.getEmail())) {
+        if (citoyenRepository.existsByEmail(request.email())) {
             return ResponseEntity.badRequest().build();
         }
         Citoyen citoyen = new Citoyen(
-                request.getNom(),
-                request.getPrenoms(),
-                request.getDateNaissance(),
-                request.getLieuNaissance(),
-                request.getSexe(),
-                request.getNationalite(),
-                request.getAdresse(),
-                request.getEmail(),
-                request.getTelephone()
+                request.nom(),
+                request.prenoms(),
+                request.dateNaissance(),
+                request.lieuNaissance(),
+                request.sexe(),
+                request.nationalite(),
+                request.adresse(),
+                request.email(),
+                request.telephone()
         );
         Citoyen saved = citoyenRepository.save(citoyen);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(saved));
@@ -75,15 +76,15 @@ public class CitoyenController {
     public ResponseEntity<CitoyenDTO> update(@PathVariable Long id, @Valid @RequestBody CitoyenRequest request) {
         return citoyenRepository.findById(id)
                 .map(citoyen -> {
-                    citoyen.setNom(request.getNom());
-                    citoyen.setPrenoms(request.getPrenoms());
-                    citoyen.setDateNaissance(request.getDateNaissance());
-                    citoyen.setLieuNaissance(request.getLieuNaissance());
-                    citoyen.setSexe(request.getSexe());
-                    citoyen.setNationalite(request.getNationalite());
-                    citoyen.setAdresse(request.getAdresse());
-                    citoyen.setEmail(request.getEmail());
-                    citoyen.setTelephone(request.getTelephone());
+                    citoyen.setNom(request.nom());
+                    citoyen.setPrenoms(request.prenoms());
+                    citoyen.setDateNaissance(request.dateNaissance());
+                    citoyen.setLieuNaissance(request.lieuNaissance());
+                    citoyen.setSexe(request.sexe());
+                    citoyen.setNationalite(request.nationalite());
+                    citoyen.setAdresse(request.adresse());
+                    citoyen.setEmail(request.email());
+                    citoyen.setTelephone(request.telephone());
                     Citoyen updated = citoyenRepository.save(citoyen);
                     return ResponseEntity.ok(toDTO(updated));
                 })
@@ -97,6 +98,21 @@ public class CitoyenController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/doublons")
+    public ResponseEntity<List<CitoyenDTO>> rechercherDoublons(
+            @RequestParam String nom,
+            @RequestParam(required = false) java.time.LocalDate dateNaissance,
+            @RequestParam(required = false) String lieuNaissance) {
+        String nomNormalise = nom.trim().toLowerCase(Locale.ROOT);
+        List<CitoyenDTO> suspects = citoyenRepository.findAll().stream()
+                .filter(c -> c.getNom().toLowerCase(Locale.ROOT).contains(nomNormalise))
+                .filter(c -> dateNaissance == null || dateNaissance.equals(c.getDateNaissance()))
+                .filter(c -> lieuNaissance == null || c.getLieuNaissance().equalsIgnoreCase(lieuNaissance.trim()))
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(suspects);
     }
 
     private CitoyenDTO toDTO(Citoyen citoyen) {

@@ -41,6 +41,11 @@
 			<artifactId>security-config</artifactId>
 			<version>${project.version}</version>
 		</dependency>
+		<dependency>
+			<groupId>com.example</groupId>
+			<artifactId>event-messaging</artifactId>
+			<version>${project.version}</version>
+		</dependency>
 		<!-- Dépendances métier : JPA, PostgreSQL, Kafka -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

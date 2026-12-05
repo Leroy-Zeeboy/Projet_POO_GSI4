@@ -218,6 +218,12 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      citoyen-service:
+        condition: service_healthy
+      declaration-service:
+        condition: service_healthy
+      referentiel-service:
+        condition: service_healthy
       keycloak:
         condition: service_healthy
     environment:
@@ -253,6 +259,8 @@ services:
       postgres:
         condition: service_healthy
       kafka:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       keycloak:
         condition: service_healthy
@@ -290,6 +298,10 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      citoyen-service:
+        condition: service_healthy
+      referentiel-service:
+        condition: service_healthy
       keycloak:
         condition: service_healthy
     environment:
@@ -326,6 +338,8 @@ services:
       kafka:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      acte-service:
         condition: service_healthy
       minio:
         condition: service_started
@@ -366,6 +380,8 @@ services:
       kafka:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      acte-service:
         condition: service_healthy
       keycloak:
         condition: service_healthy

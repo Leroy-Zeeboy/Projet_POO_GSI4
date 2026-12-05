@@ -11,4 +11,5 @@ public interface ActeRepository extends JpaRepository<Acte, Long> {
     List<Acte> findByCitoyenId(String citoyenId);
     List<Acte> findByType(String type);
     boolean existsByNumero(String numero);
+    boolean existsByNumeroNational(String numeroNational);
 }

@@ -41,6 +41,16 @@
 			<artifactId>security-config</artifactId>
 			<version>${project.version}</version>
 		</dependency>
+		<dependency>
+			<groupId>com.example</groupId>
+			<artifactId>event-messaging</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.example</groupId>
+			<artifactId>service-clients</artifactId>
+			<version>${project.version}</version>
+		</dependency>
 		<!-- Dépendances métier : JPA, PostgreSQL, Kafka, RabbitMQ, OpenFeign -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -79,10 +89,6 @@
 			<artifactId>spring-cloud-starter-contract-verifier</artifactId>
 			<scope>test</scope>
 		</dependency> -->
-		<dependency>
-			<groupId>org.springframework.cloud</groupId>
-			<artifactId>spring-cloud-starter-openfeign</artifactId>
-		</dependency>
 	</dependencies>
 	<build>
 		<plugins>

@@ -30,6 +30,9 @@ public class Document {
     @Column(nullable = false)
     private String citoyenId;
 
+    @Column(name = "acte_id")
+    private String acteId;
+
     @Column(nullable = false)
     private String cheminFichier;
 
@@ -72,6 +75,9 @@ public class Document {
 
     public String getCitoyenId() { return citoyenId; }
     public void setCitoyenId(String citoyenId) { this.citoyenId = citoyenId; }
+
+    public String getActeId() { return acteId; }
+    public void setActeId(String acteId) { this.acteId = acteId; }
 
     public String getCheminFichier() { return cheminFichier; }
     public void setCheminFichier(String cheminFichier) { this.cheminFichier = cheminFichier; }

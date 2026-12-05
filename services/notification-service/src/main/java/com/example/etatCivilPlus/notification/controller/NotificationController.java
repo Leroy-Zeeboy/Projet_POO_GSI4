@@ -54,12 +54,12 @@ public class NotificationController {
     @PostMapping
     public ResponseEntity<NotificationDTO> create(@Valid @RequestBody NotificationRequest request) {
         Notification notification = new Notification(
-                request.getDestinataire(),
-                request.getEmail(),
-                request.getSujet(),
-                request.getContenu(),
-                request.getType(),
-                request.getStatut() != null ? request.getStatut() : "EN_ATTENTE"
+                request.destinataire(),
+                request.email(),
+                request.sujet(),
+                request.contenu(),
+                request.type(),
+                request.statut() != null ? request.statut() : "EN_ATTENTE"
         );
         Notification saved = notificationRepository.save(notification);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(saved));
@@ -69,12 +69,12 @@ public class NotificationController {
     public ResponseEntity<NotificationDTO> update(@PathVariable Long id, @Valid @RequestBody NotificationRequest request) {
         return notificationRepository.findById(id)
                 .map(notification -> {
-                    notification.setDestinataire(request.getDestinataire());
-                    notification.setEmail(request.getEmail());
-                    notification.setSujet(request.getSujet());
-                    notification.setContenu(request.getContenu());
-                    notification.setType(request.getType());
-                    notification.setStatut(request.getStatut());
+                    notification.setDestinataire(request.destinataire());
+                    notification.setEmail(request.email());
+                    notification.setSujet(request.sujet());
+                    notification.setContenu(request.contenu());
+                    notification.setType(request.type());
+                    notification.setStatut(request.statut());
                     Notification updated = notificationRepository.save(notification);
                     return ResponseEntity.ok(toDTO(updated));
                 })
@@ -88,6 +88,27 @@ public class NotificationController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/{id}/envoyer")
+    public ResponseEntity<NotificationDTO> envoyer(@PathVariable Long id) {
+        return notificationRepository.findById(id).map(notification -> {
+            notification.setTentatives(notification.getTentatives() + 1);
+            notification.setStatut("ENVOYEE");
+            notification.setDerniereErreur(null);
+            return ResponseEntity.ok(toDTO(notificationRepository.save(notification)));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{id}/echec")
+    public ResponseEntity<NotificationDTO> marquerEchec(@PathVariable Long id,
+                                                         @RequestBody(required = false) java.util.Map<String, String> body) {
+        return notificationRepository.findById(id).map(notification -> {
+            notification.setTentatives(notification.getTentatives() + 1);
+            notification.setDerniereErreur(body == null ? null : body.get("message"));
+            notification.setStatut(notification.getTentatives() >= 3 ? "ABANDONNEE" : "ECHEC");
+            return ResponseEntity.ok(toDTO(notificationRepository.save(notification)));
+        }).orElse(ResponseEntity.notFound().build());
     }
 
     private NotificationDTO toDTO(Notification notification) {

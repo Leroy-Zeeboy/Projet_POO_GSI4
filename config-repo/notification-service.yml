@@ -20,6 +20,18 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:25}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
 
 queues:
   notifications: file-attente-notifications
+
+notification:
+  email:
+    from: ${SMTP_FROM:no-reply@etatcivil.local}
+  sms:
+    gateway-url: ${NOTIFICATION_SMS_GATEWAY_URL:}
+    gateway-token: ${NOTIFICATION_SMS_GATEWAY_TOKEN:}

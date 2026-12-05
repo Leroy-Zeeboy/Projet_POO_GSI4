@@ -14,6 +14,20 @@ management:
         include: health,info,metrics
 
 spring:
+  kafka:
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+  rabbitmq:
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
   cloud:
     config:
       uri: ${CONFIG_SERVER_URI:http://localhost:8888}
@@ -23,3 +37,15 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/etatcivil}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/etatcivil/protocol/openid-connect/certs}
+
+messaging:
+  kafka:
+    events-topic: etatcivil.business-events.v1
+  outbox:
+    enabled: true
+    poll-interval: 1000
+
+spring.cloud.openfeign.client.config.default:
+  connect-timeout: 2000
+  read-timeout: 3000
+  logger-level: basic

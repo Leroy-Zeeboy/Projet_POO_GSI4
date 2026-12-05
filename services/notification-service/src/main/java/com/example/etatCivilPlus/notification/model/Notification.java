@@ -21,6 +21,9 @@ public class Notification {
     @Column(length = 100)
     private String email;
 
+    @Column(length = 30)
+    private String telephone;
+
     @NotBlank(message = "Le sujet est obligatoire")
     @Column(nullable = false)
     private String sujet;
@@ -34,6 +37,12 @@ public class Notification {
 
     @Column(nullable = false)
     private String statut = "EN_ATTENTE";
+
+    @Column(name = "tentatives", nullable = false)
+    private int tentatives;
+
+    @Column(name = "derniere_erreur", length = 1000)
+    private String derniereErreur;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -59,6 +68,9 @@ public class Notification {
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
 
+    public String getTelephone() { return telephone; }
+    public void setTelephone(String telephone) { this.telephone = telephone; }
+
     public String getSujet() { return sujet; }
     public void setSujet(String sujet) { this.sujet = sujet; }
 
@@ -73,6 +85,11 @@ public class Notification {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public int getTentatives() { return tentatives; }
+    public void setTentatives(int tentatives) { this.tentatives = tentatives; }
+    public String getDerniereErreur() { return derniereErreur; }
+    public void setDerniereErreur(String derniereErreur) { this.derniereErreur = derniereErreur; }
 
     @PrePersist
     protected void onCreate() {
