@@ -1,5 +1,6 @@
 package com.example.etatCivilPlus.acte.model;
 
+import com.example.etatCivilPlus.acte.enums.StatutValiditeActe;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -52,7 +53,7 @@ public class Acte {
     private boolean immuable;
 
     @Column(name = "statut_validite", nullable = false)
-    private String statutValidite = "ACTIF";
+    private String statutValidite = StatutValiditeActe.ACTIF.name();
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

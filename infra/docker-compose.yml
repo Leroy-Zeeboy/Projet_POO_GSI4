@@ -1,6 +1,7 @@
 x-jwt-environment: &jwt-environment
   KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/etatcivil
   KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/etatcivil/protocol/openid-connect/certs
+  JAVA_TOOL_OPTIONS: "-Xms96m -Xmx256m"
 
 services:
   postgres:
@@ -54,6 +55,7 @@ services:
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_HEAP_OPTS: -Xms96m -Xmx256m
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -94,8 +96,9 @@ services:
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
+      xpack.ml.enabled: "false"
       node.store.allow_mmap: "false"
-      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      ES_JAVA_OPTS: -Xms192m -Xmx192m
     ports:
       - "9200:9200"
     volumes:
@@ -128,6 +131,7 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD before starting Compose}
+      JAVA_OPTS_APPEND: "-Xms128m -Xmx384m"
     ports:
       - "8180:8080"
     volumes:
@@ -149,6 +153,7 @@ services:
       - "8761:8761"
     environment:
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
+      JAVA_TOOL_OPTIONS: "-Xms96m -Xmx256m"
     depends_on:
       config-server:
         condition: service_healthy
@@ -165,6 +170,8 @@ services:
     build:
       context: ..
       dockerfile: platform/config-server/Dockerfile
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms96m -Xmx256m"
     ports:
       - "8888:8888"
     networks:
@@ -231,6 +238,7 @@ services:
       CONFIG_SERVER_URI: http://config-server:8888
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       POSTGRES_HOST: postgres
+      POSTGRES_DB: acte_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       RABBITMQ_HOST: rabbitmq
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
@@ -268,6 +276,7 @@ services:
       EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       POSTGRES_HOST: postgres
+      POSTGRES_DB: citoyen_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       <<: *jwt-environment
@@ -308,6 +317,7 @@ services:
       EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       POSTGRES_HOST: postgres
+      POSTGRES_DB: declaration_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       RABBITMQ_HOST: rabbitmq
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
@@ -349,6 +359,7 @@ services:
       EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       POSTGRES_HOST: postgres
+      POSTGRES_DB: document_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       RABBITMQ_HOST: rabbitmq
       MINIO_ENDPOINT: http://minio:9000
@@ -389,6 +400,7 @@ services:
       EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       POSTGRES_HOST: postgres
+      POSTGRES_DB: paiement_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       RABBITMQ_HOST: rabbitmq
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
@@ -490,6 +502,7 @@ services:
       EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       POSTGRES_HOST: postgres
+      POSTGRES_DB: referentiel_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       <<: *jwt-environment
@@ -526,6 +539,7 @@ services:
       EUREKA_SERVER_URL: http://discovery-server:8761/eureka/
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       POSTGRES_HOST: postgres
+      POSTGRES_DB: notification_db
       MONGODB_URI: mongodb://mongodb:27017/notificationdb
       RABBITMQ_HOST: rabbitmq
       SPRING_JPA_HIBERNATE_DDL_AUTO: update

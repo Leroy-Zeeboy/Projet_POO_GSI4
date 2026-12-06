@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnSingleCandidate;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -20,12 +21,12 @@ public class EventOutboxAutoConfiguration {
     OutboxWriter outboxWriter(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
         return new OutboxWriter(jdbcTemplate, objectMapper);
     }
-
     @Bean
     EventInbox eventInbox(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
         return new EventInbox(jdbcTemplate, objectMapper);
     }
 
+    @ConditionalOnSingleCandidate(KafkaTemplate.class)
     @Bean
     OutboxPublisher outboxPublisher(
             JdbcTemplate jdbcTemplate,
@@ -37,6 +38,7 @@ public class EventOutboxAutoConfiguration {
                 jdbcTemplate,
                 kafkaTemplate,
                 rabbitTemplateProvider,
-                environment.getProperty("messaging.rabbit.exchange", "etatcivil.commands"));
+                environment.getProperty("messaging.rabbit.exchange", "etatcivil.commands")
+        );
     }
 }

@@ -1,5 +1,6 @@
 package com.example.etatCivilPlus.notification.model;
 
+import com.example.etatCivilPlus.notification.enums.NotificationStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -36,7 +37,7 @@ public class Notification {
     private String type;
 
     @Column(nullable = false)
-    private String statut = "EN_ATTENTE";
+    private String statut = NotificationStatus.EN_ATTENTE.name();
 
     @Column(name = "tentatives", nullable = false)
     private int tentatives;

@@ -1,5 +1,6 @@
 package com.example.etatCivilPlus.paiement.model;
 
+import com.example.etatCivilPlus.paiement.enums.PaiementStatus;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -30,7 +31,7 @@ public class DemandeCopie {
     private BigDecimal montant;
 
     @Column(nullable = false)
-    private String statut = "EN_ATTENTE";
+    private String statut = PaiementStatus.EN_ATTENTE.name();
 
     @Column(length = 100)
     private String email;
@@ -52,7 +53,7 @@ public class DemandeCopie {
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
-        if (statut == null) statut = "EN_ATTENTE";
+        if (statut == null) statut = PaiementStatus.EN_ATTENTE.name();
     }
 
     public Long getId() { return id; }

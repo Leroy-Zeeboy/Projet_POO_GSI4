@@ -1,6 +1,19 @@
 {
   "realm": "etatcivil",
   "enabled": true,
+  "roles": {
+    "realm": [
+      { "name": "AGENT_SANTE" },
+      { "name": "SECRETAIRE" },
+      { "name": "OFFICIER" },
+      { "name": "CITOYEN" },
+      { "name": "SUPERVISEUR" },
+      { "name": "ADMIN" },
+      { "name": "SUPER_ADMIN" },
+      { "name": "ADMIN_MAIRIE" },
+      { "name": "CHEF_BUREAU" }
+    ]
+  },
   "clients": [
     {
       "clientId": "etatcivil-client",

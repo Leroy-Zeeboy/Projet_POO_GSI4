@@ -1,7 +1,6 @@
 package com.example.etatCivilPlus.declaration.messaging;
 
-import com.example.etatCivilPlus.declaration.model.Declaration;
-import com.example.etatCivilPlus.declaration.repository.DeclarationRepository;
+import com.example.etatCivilPlus.declaration.services.interfaces.DeclarationService;
 import com.example.etatCivilPlus.events.BusinessEvent;
 import com.example.etatCivilPlus.events.EventTypes;
 import com.example.etatCivilPlus.events.outbox.EventInbox;
@@ -15,13 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class DeclarationEventListener {
     private final ObjectMapper objectMapper;
     private final EventInbox eventInbox;
-    private final DeclarationRepository declarationRepository;
+    private final DeclarationService declarationService;
 
     public DeclarationEventListener(ObjectMapper objectMapper, EventInbox eventInbox,
-                                    DeclarationRepository declarationRepository) {
+                                    DeclarationService declarationService) {
         this.objectMapper = objectMapper;
         this.eventInbox = eventInbox;
-        this.declarationRepository = declarationRepository;
+        this.declarationService = declarationService;
     }
 
     @KafkaListener(topics = "${messaging.kafka.events-topic:etatcivil.business-events.v1}")
@@ -40,12 +39,6 @@ public class DeclarationEventListener {
         if (!eventInbox.claim("declaration-service", event)) {
             return;
         }
-        Long declarationId = Long.valueOf(event.payload().get("declarationId").toString());
-        Declaration declaration = declarationRepository.findById(declarationId)
-                .orElseThrow(() -> new IllegalStateException(
-                        "No declaration found for signed act event: " + declarationId));
-        declaration.setStatut("SIGNEE");
-        declaration.setActeId(event.payload().get("acteId").toString());
-        declarationRepository.save(declaration);
+        declarationService.traiterEvenementActeSigne(event);
     }
 }

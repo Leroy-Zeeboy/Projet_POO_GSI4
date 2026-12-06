@@ -35,6 +35,8 @@ Les ports indiqués comme « internes » ne sont accessibles que depuis le rése
 | `referentiel-service` | Interne seulement | 8088 | Via `/api/referentiels` |
 | `notification-service` | Interne seulement | 8089 | Via `/api/notifications` |
 
+PostgreSQL publie un seul port, mais les services qui utilisent JPA ont des bases séparées : `acte_db`, `citoyen_db`, `declaration_db`, `document_db`, `paiement_db`, `notification_db` et `referentiel_db`.
+
 ## Préparer Keycloak
 
 1. Ouvrir `http://localhost:8180/admin` et se connecter avec le compte administrateur initialisé par Compose.
@@ -44,6 +46,8 @@ Les ports indiqués comme « internes » ne sont accessibles que depuis le rése
    `https://oauth.pstmn.io/v1/browser-callback`
 
 Le fichier `infra/keycloak/etatcivil-realm.json` inclut cette URI pour l'import initial. Keycloak n'applique pas automatiquement les changements du fichier à un realm qui existe déjà ; dans ce cas, ajouter la URI dans la console comme indiqué ci-dessus. Le client est public : aucun client secret n'est requis.
+
+Les rôles de realm suivants sont déclarés dans le fichier d'import : `AGENT_SANTE`, `SECRETAIRE`, `OFFICIER`, `CITOYEN`, `SUPERVISEUR`, `ADMIN`, `SUPER_ADMIN`, `ADMIN_MAIRIE` et `CHEF_BUREAU`. Affecter les rôles voulus à l'utilisateur dans **Users → [utilisateur] → Role mapping**. Les services et la gateway lisent `realm_access.roles` et les exposent comme autorités Spring `ROLE_<NOM>`. À ce stade, ces autorités ne restreignent pas les routes : tout token valide reste accepté ; la matrice d'autorisations et le cloisonnement par mairie/citoyen restent à définir.
 
 ## Configurer l'autorisation OAuth 2.0 dans Postman
 
@@ -69,6 +73,7 @@ Dans **Add auth data to**, choisir **Request Headers**.
 5. Envoyer la requête. Postman ajoute `Authorization: Bearer <access_token>`.
 
 Le token a une durée de vie limitée. Quand il expire, demander un nouveau token avec **Get New Access Token** puis **Use Token**.
+Lorsqu'un realm `etatcivil` existait déjà, l'import du JSON ne crée pas automatiquement les nouveaux rôles ; les ajouter une fois dans **Realm roles** avant de les affecter aux utilisateurs.
 
 ## Vérifier l'authentification et le routage
 
@@ -135,6 +140,7 @@ Base : `http://localhost:8080/api/citoyens`
 | GET | `/info` | Vérifier le service |
 | GET | `/` | Lister les citoyens |
 | GET | `/{id}` | Lire un citoyen |
+| GET | `/{id}/evenements-etat-civil` | Lire les déclarations et actes projetés depuis Kafka |
 | GET | `/search?nom={nom}` | Rechercher par nom (paramètre `nom` obligatoire) |
 | GET | `/doublons?nom={nom}` | Rechercher des citoyens susceptibles d'être des doublons |
 | POST | `/` | Créer un citoyen |
@@ -142,6 +148,8 @@ Base : `http://localhost:8080/api/citoyens`
 | DELETE | `/{id}` | Supprimer un citoyen |
 
 Pour rechercher des doublons, `nom` est obligatoire. Les filtres facultatifs `dateNaissance` (`YYYY-MM-DD`) et `lieuNaissance` permettent de préciser la recherche. Le nom est recherché sans distinction de casse et par correspondance partielle ; le lieu est comparé sans distinction de casse.
+
+L'endpoint d'événements renvoie la vue locale idempotente des déclarations de naissance et des actes signés/révoqués reçus par Kafka. Elle peut être temporairement en retard sur le service producteur pendant la propagation de l'événement. Un identifiant de citoyen inexistant renvoie `404`.
 
 Exemple :
 

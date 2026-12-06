@@ -1,26 +1,25 @@
 package com.example.etatCivilPlus.citoyen.controller;
 
 import com.example.etatCivilPlus.citoyen.dto.CitoyenDTO;
+import com.example.etatCivilPlus.citoyen.dto.CitoyenEtatCivilProjectionDTO;
 import com.example.etatCivilPlus.citoyen.dto.CitoyenRequest;
-import com.example.etatCivilPlus.citoyen.model.Citoyen;
-import com.example.etatCivilPlus.citoyen.repository.CitoyenRepository;
+import com.example.etatCivilPlus.citoyen.services.interfaces.CitoyenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/citoyens")
 public class CitoyenController {
 
-    private final CitoyenRepository citoyenRepository;
+    private final CitoyenService citoyenService;
 
-    public CitoyenController(CitoyenRepository citoyenRepository) {
-        this.citoyenRepository = citoyenRepository;
+    public CitoyenController(CitoyenService citoyenService) {
+        this.citoyenService = citoyenService;
     }
 
     @GetMapping("/info")
@@ -30,105 +29,46 @@ public class CitoyenController {
 
     @GetMapping
     public ResponseEntity<List<CitoyenDTO>> findAll() {
-        List<CitoyenDTO> citoyens = citoyenRepository.findAll().stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(citoyens);
+        return ResponseEntity.ok(citoyenService.findAll());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<CitoyenDTO> findById(@PathVariable Long id) {
-        return citoyenRepository.findById(id)
-                .map(this::toDTO)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(citoyenService.findById(id));
+    }
+
+    @GetMapping("/{id}/evenements-etat-civil")
+    public ResponseEntity<List<CitoyenEtatCivilProjectionDTO>> evenementsEtatCivil(@PathVariable Long id) {
+        return ResponseEntity.ok(citoyenService.evenementsEtatCivil(id));
     }
 
     @GetMapping("/search")
     public ResponseEntity<List<CitoyenDTO>> searchByNom(@RequestParam String nom) {
-        List<CitoyenDTO> citoyens = citoyenRepository.findByNomContainingIgnoreCase(nom).stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(citoyens);
+        return ResponseEntity.ok(citoyenService.searchByNom(nom));
     }
 
     @PostMapping
     public ResponseEntity<CitoyenDTO> create(@Valid @RequestBody CitoyenRequest request) {
-        if (citoyenRepository.existsByEmail(request.email())) {
-            return ResponseEntity.badRequest().build();
-        }
-        Citoyen citoyen = new Citoyen(
-                request.nom(),
-                request.prenoms(),
-                request.dateNaissance(),
-                request.lieuNaissance(),
-                request.sexe(),
-                request.nationalite(),
-                request.adresse(),
-                request.email(),
-                request.telephone()
-        );
-        Citoyen saved = citoyenRepository.save(citoyen);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(saved));
+        CitoyenDTO created = citoyenService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<CitoyenDTO> update(@PathVariable Long id, @Valid @RequestBody CitoyenRequest request) {
-        return citoyenRepository.findById(id)
-                .map(citoyen -> {
-                    citoyen.setNom(request.nom());
-                    citoyen.setPrenoms(request.prenoms());
-                    citoyen.setDateNaissance(request.dateNaissance());
-                    citoyen.setLieuNaissance(request.lieuNaissance());
-                    citoyen.setSexe(request.sexe());
-                    citoyen.setNationalite(request.nationalite());
-                    citoyen.setAdresse(request.adresse());
-                    citoyen.setEmail(request.email());
-                    citoyen.setTelephone(request.telephone());
-                    Citoyen updated = citoyenRepository.save(citoyen);
-                    return ResponseEntity.ok(toDTO(updated));
-                })
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(citoyenService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (citoyenRepository.existsById(id)) {
-            citoyenRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        citoyenService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/doublons")
     public ResponseEntity<List<CitoyenDTO>> rechercherDoublons(
             @RequestParam String nom,
-            @RequestParam(required = false) java.time.LocalDate dateNaissance,
+            @RequestParam(required = false) LocalDate dateNaissance,
             @RequestParam(required = false) String lieuNaissance) {
-        String nomNormalise = nom.trim().toLowerCase(Locale.ROOT);
-        List<CitoyenDTO> suspects = citoyenRepository.findAll().stream()
-                .filter(c -> c.getNom().toLowerCase(Locale.ROOT).contains(nomNormalise))
-                .filter(c -> dateNaissance == null || dateNaissance.equals(c.getDateNaissance()))
-                .filter(c -> lieuNaissance == null || c.getLieuNaissance().equalsIgnoreCase(lieuNaissance.trim()))
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(suspects);
-    }
-
-    private CitoyenDTO toDTO(Citoyen citoyen) {
-        return new CitoyenDTO(
-                citoyen.getId(),
-                citoyen.getNom(),
-                citoyen.getPrenoms(),
-                citoyen.getDateNaissance(),
-                citoyen.getLieuNaissance(),
-                citoyen.getSexe(),
-                citoyen.getNationalite(),
-                citoyen.getAdresse(),
-                citoyen.getEmail(),
-                citoyen.getTelephone(),
-                citoyen.getCreatedAt(),
-                citoyen.getUpdatedAt()
-        );
+        return ResponseEntity.ok(citoyenService.rechercherDoublons(nom, dateNaissance, lieuNaissance));
     }
 }

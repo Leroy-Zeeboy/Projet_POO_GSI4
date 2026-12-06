@@ -3,6 +3,7 @@ package com.example.etatCivilPlus.citoyen.messaging;
 import com.example.etatCivilPlus.events.BusinessEvent;
 import com.example.etatCivilPlus.events.EventTypes;
 import com.example.etatCivilPlus.events.outbox.EventInbox;
+import com.example.etatCivilPlus.citoyen.services.interfaces.CitoyenService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -13,10 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class CitoyenEventListener {
     private final ObjectMapper objectMapper;
     private final EventInbox eventInbox;
+    private final CitoyenService citoyenService;
 
-    public CitoyenEventListener(ObjectMapper objectMapper, EventInbox eventInbox) {
+    public CitoyenEventListener(ObjectMapper objectMapper, EventInbox eventInbox,
+                                CitoyenService citoyenService) {
         this.objectMapper = objectMapper;
         this.eventInbox = eventInbox;
+        this.citoyenService = citoyenService;
     }
 
     @KafkaListener(topics = "${messaging.kafka.events-topic:etatcivil.business-events.v1}")
@@ -29,9 +33,15 @@ public class CitoyenEventListener {
             throw new IllegalArgumentException("Invalid business event JSON", exception);
         }
         event.requireSupportedVersion(1);
-        if (EventTypes.NAISSANCE_DECLAREE.equals(event.eventType())
-                || EventTypes.ACTE_SIGNE.equals(event.eventType())) {
-            eventInbox.claim("citoyen-service", event);
+        if (!EventTypes.NAISSANCE_DECLAREE.equals(event.eventType())
+                && !EventTypes.ACTE_SIGNE.equals(event.eventType())
+                && !EventTypes.ACTE_REVOQUE.equals(event.eventType())) {
+            return;
         }
+        if (!eventInbox.claim("citoyen-service", event)) {
+            return;
+        }
+
+        citoyenService.projeterEvenement(event);
     }
 }

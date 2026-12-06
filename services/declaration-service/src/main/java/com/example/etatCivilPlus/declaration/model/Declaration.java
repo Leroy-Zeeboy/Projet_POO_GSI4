@@ -1,5 +1,7 @@
 package com.example.etatCivilPlus.declaration.model;
 
+import com.example.etatCivilPlus.declaration.enums.DeclarationSource;
+import com.example.etatCivilPlus.declaration.enums.DeclarationStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -34,7 +36,7 @@ public class Declaration {
     private String contenu;
 
     @Column(nullable = false)
-    private String statut = "EN_COURS";
+    private String statut = DeclarationStatus.EN_COURS.name();
 
     @Column(name = "date_limite_legale")
     private LocalDate dateLimiteLegale;
@@ -46,7 +48,7 @@ public class Declaration {
     private String centreId;
 
     @Column(name = "source_synchro")
-    private String sourceSynchro = "WEB";
+    private String sourceSynchro = DeclarationSource.WEB.name();
 
     @Column(name = "acte_id")
     private String acteId;

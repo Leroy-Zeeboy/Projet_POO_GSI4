@@ -2,24 +2,21 @@ package com.example.etatCivilPlus.referentiel.controller;
 
 import com.example.etatCivilPlus.referentiel.dto.ReferentielDTO;
 import com.example.etatCivilPlus.referentiel.dto.ReferentielRequest;
-import com.example.etatCivilPlus.referentiel.model.Referentiel;
-import com.example.etatCivilPlus.referentiel.repository.ReferentielRepository;
+import com.example.etatCivilPlus.referentiel.services.interfaces.ReferentielService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/referentiels")
 public class ReferentielController {
+    private final ReferentielService referentielService;
 
-    private final ReferentielRepository referentielRepository;
-
-    public ReferentielController(ReferentielRepository referentielRepository) {
-        this.referentielRepository = referentielRepository;
+    public ReferentielController(ReferentielService referentielService) {
+        this.referentielService = referentielService;
     }
 
     @GetMapping("/info")
@@ -29,86 +26,38 @@ public class ReferentielController {
 
     @GetMapping
     public ResponseEntity<List<ReferentielDTO>> findAll() {
-        List<ReferentielDTO> referentiels = referentielRepository.findAll().stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(referentiels);
+        return ResponseEntity.ok(referentielService.findAll());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ReferentielDTO> findById(@PathVariable Long id) {
-        return referentielRepository.findById(id)
-                .map(this::toDTO)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(referentielService.findById(id));
     }
 
     @GetMapping("/categorie/{categorie}")
     public ResponseEntity<List<ReferentielDTO>> findByCategorie(@PathVariable String categorie) {
-        List<ReferentielDTO> referentiels = referentielRepository.findByCategorie(categorie).stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(referentiels);
+        return ResponseEntity.ok(referentielService.findByCategorie(categorie));
     }
 
     @GetMapping("/actif")
     public ResponseEntity<List<ReferentielDTO>> findByActif(@RequestParam(defaultValue = "true") boolean actif) {
-        List<ReferentielDTO> referentiels = referentielRepository.findByActif(actif).stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(referentiels);
+        return ResponseEntity.ok(referentielService.findByActif(actif));
     }
 
     @PostMapping
     public ResponseEntity<ReferentielDTO> create(@Valid @RequestBody ReferentielRequest request) {
-        if (referentielRepository.existsByCode(request.code())) {
-            return ResponseEntity.badRequest().build();
-        }
-        Referentiel referentiel = new Referentiel(
-                request.code(),
-                request.libelle(),
-                request.categorie(),
-                request.description(),
-                request.actif() != null ? request.actif() : true
-        );
-        Referentiel saved = referentielRepository.save(referentiel);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(referentielService.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ReferentielDTO> update(@PathVariable Long id, @Valid @RequestBody ReferentielRequest request) {
-        return referentielRepository.findById(id)
-                .map(referentiel -> {
-                    referentiel.setCode(request.code());
-                    referentiel.setLibelle(request.libelle());
-                    referentiel.setCategorie(request.categorie());
-                    referentiel.setDescription(request.description());
-                    referentiel.setActif(request.actif());
-                    Referentiel updated = referentielRepository.save(referentiel);
-                    return ResponseEntity.ok(toDTO(updated));
-                })
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<ReferentielDTO> update(@PathVariable Long id,
+                                                  @Valid @RequestBody ReferentielRequest request) {
+        return ResponseEntity.ok(referentielService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (referentielRepository.existsById(id)) {
-            referentielRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
-    }
-
-    private ReferentielDTO toDTO(Referentiel referentiel) {
-        return new ReferentielDTO(
-                referentiel.getId(),
-                referentiel.getCode(),
-                referentiel.getLibelle(),
-                referentiel.getCategorie(),
-                referentiel.getDescription(),
-                referentiel.getActif(),
-                referentiel.getCreatedAt(),
-                referentiel.getUpdatedAt()
-        );
+        referentielService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

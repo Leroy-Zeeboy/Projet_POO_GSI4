@@ -3,8 +3,7 @@ package com.example.etatCivilPlus.paiement.messaging;
 import com.example.etatCivilPlus.events.BusinessEvent;
 import com.example.etatCivilPlus.events.EventTypes;
 import com.example.etatCivilPlus.events.outbox.EventInbox;
-import com.example.etatCivilPlus.paiement.model.DemandeCopie;
-import com.example.etatCivilPlus.paiement.repository.DemandeCopieRepository;
+import com.example.etatCivilPlus.paiement.services.interfaces.PaiementService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -15,13 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class PaiementEventListener {
     private final ObjectMapper objectMapper;
     private final EventInbox eventInbox;
-    private final DemandeCopieRepository demandeCopieRepository;
+    private final PaiementService paiementService;
 
     public PaiementEventListener(ObjectMapper objectMapper, EventInbox eventInbox,
-                                 DemandeCopieRepository demandeCopieRepository) {
+                                 PaiementService paiementService) {
         this.objectMapper = objectMapper;
         this.eventInbox = eventInbox;
-        this.demandeCopieRepository = demandeCopieRepository;
+        this.paiementService = paiementService;
     }
 
     @KafkaListener(topics = "${messaging.kafka.events-topic:etatcivil.business-events.v1}")
@@ -45,10 +44,6 @@ public class PaiementEventListener {
             return;
         }
         Long demandeId = Long.valueOf(demandeIdValue.toString());
-        DemandeCopie demande = demandeCopieRepository.findById(demandeId)
-                .orElseThrow(() -> new IllegalStateException(
-                        "No payment request found for generated document event: " + demandeId));
-        demande.setStatut("DOCUMENT_GENERE");
-        demandeCopieRepository.save(demande);
+        paiementService.marquerDocumentGenere(demandeId);
     }
 }
