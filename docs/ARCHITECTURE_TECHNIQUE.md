@@ -4,6 +4,37 @@
 
 EtatCivilPlus est une plateforme de microservices pour la gestion de l'état civil, construite avec **Spring Boot 4**, **Java 21** et **Spring Cloud 2026.0.0**.
 
+### 1.1 Architecture hexagonale des services métier
+
+Chaque service métier sépare désormais ses ports applicatifs des adaptateurs techniques :
+
+```text
+infrastructure/adapter/in/rest, messaging      Adaptateurs entrants
+                 │
+                 ▼
+          application/port/in                  Cas d'utilisation exposés
+                 │
+                 ▼
+            application/service                Orchestration métier
+                 │
+                 ▼
+          application/port/out                 Besoins exprimés par le métier
+                 ▲
+                 │
+ infrastructure/adapter/out                    Adaptateurs sortants
+ persistence, feign, redis, elasticsearch,
+ pdfbox, messaging, storage
+```
+
+- Les objets métier sont regroupés sous `domain/model`; les règles métier qui ne dépendent pas des cas d'utilisation ont vocation à rester dans le domaine.
+- Les contrôleurs et listeners convertissent les protocoles d'entrée en appels de ports entrants.
+- Les services applicatifs dépendent des ports sortants, jamais directement des clients Feign, des dépôts Spring Data, de Redis, de MinIO, de PDFBox ou de l'Outbox.
+- Les ports sortants sont implémentés par les adaptateurs du service. Les interfaces Spring Data se trouvent sous `infrastructure/adapter/out/persistence`; elles étendent le port applicatif et délèguent l'accès à la base à Spring Data.
+- Les contrats de messages entrants sont convertis en commandes applicatives par les listeners, plutôt que de faire entrer `BusinessEvent` ou `BusinessCommand` dans les cas d'utilisation.
+- Les cas d'utilisation sont injectés par constructeur et leur dépendance aux adaptateurs est remplacée par des ports, ce qui facilite les tests unitaires avec des doublures.
+
+Les modèles de plusieurs services restent annotés JPA. Le port masque Spring Data, mais ces modèles ne sont donc pas encore indépendants de JPA : séparer les entités de persistance des objets métier est nécessaire si l'exigence impose un domaine sans dépendance ORM.
+
 ### Schéma général
 
 ```

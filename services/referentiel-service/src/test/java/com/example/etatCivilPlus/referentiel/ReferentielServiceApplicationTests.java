@@ -1,7 +1,7 @@
 package com.example.etatCivilPlus.referentiel;
 
-import com.example.etatCivilPlus.referentiel.controller.ReferentielController;
-import com.example.etatCivilPlus.referentiel.services.interfaces.*;
+import com.example.etatCivilPlus.referentiel.infrastructure.adapter.in.rest.ReferentielController;
+import com.example.etatCivilPlus.referentiel.application.port.in.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
