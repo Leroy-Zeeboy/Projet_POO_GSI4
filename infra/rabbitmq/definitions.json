@@ -42,17 +42,6 @@
       "vhost": "voyagecam",
       "durable": true,
       "auto_delete": false,
-      "arguments": {
-        "x-dead-letter-exchange": "",
-        "x-dead-letter-routing-key": "siege.liberation",
-        "x-message-ttl": 600000
-      }
-    },
-    {
-      "name": "siege.liberation",
-      "vhost": "voyagecam",
-      "durable": true,
-      "auto_delete": false,
       "arguments": {}
     },
     {
@@ -86,14 +75,6 @@
     }
   ],
   "bindings": [
-    {
-      "source": "voyagecam.events",
-      "vhost": "voyagecam",
-      "destination": "siege.expiration",
-      "destination_type": "queue",
-      "routing_key": "siege.bloque",
-      "arguments": {}
-    },
     {
       "source": "voyagecam.events",
       "vhost": "voyagecam",

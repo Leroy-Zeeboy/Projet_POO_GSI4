@@ -36,6 +36,7 @@
     "@stoplight/prism-cli": "^5.7.1",
     "@types/leaflet": "^1.9.12",
     "@types/node": "^20.14.2",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^1.6.1",
     "@vue/test-utils": "^2.4.6",
     "cypress": "^13.12.0",
