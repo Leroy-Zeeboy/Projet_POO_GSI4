@@ -107,7 +107,7 @@ def bordures(table):
             for r in p.runs:
                 r.bold = True
 
-DOCS = ["cahier-des-charges", "interfaces", "architecture", "evenements", "repartition-taches", "charte-equipe"]
+DOCS = ["cahier-des-charges", "interfaces", "architecture", "evenements", "repartition-taches", "charte-equipe", "rapport-projet"]
 for nom in DOCS:
     src = os.path.join(DOC, f"{nom}.md")
     texte = open(src, encoding="utf-8").read()

@@ -55,3 +55,6 @@ Thumbs.db
 
 # Fichiers locaux de Claude Code
 .claude/settings.local.json
+
+# Guide local avec les mots de passe de DEV (jamais versionné)
+/guide.md

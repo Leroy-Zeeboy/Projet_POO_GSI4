@@ -92,7 +92,8 @@ services:
 
   minio:
     profiles: [socle]
-    image: minio/minio:latest
+    # minio/minio n'est plus distribué sur Docker Hub : image Chainguard (même binaire, utilisateur non root).
+    image: cgr.dev/chainguard/minio:latest
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_USER:-logecampus}

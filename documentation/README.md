@@ -15,6 +15,7 @@ Le Markdown est la source : on modifie le `.md`, puis `make documentation` regé
 | [evenements.md](evenements.md) · [evenements.docx](evenements.docx) | Catalogue des événements Kafka et leurs payloads | Avant de produire ou consommer un événement |
 | [repartition-taches.md](repartition-taches.md) · [repartition-taches.docx](repartition-taches.docx) | Sprints S0 à S6 (1er–7 décembre 2026), responsables, risques | Chaque matin à la planification |
 | [charte-equipe.md](charte-equipe.md) · [charte-equipe.docx](charte-equipe.docx) | Règles de collaboration, branches, suivi des tâches | À l'arrivée dans le projet |
+| [rapport-projet.md](rapport-projet.md) · [rapport-projet.docx](rapport-projet.docx) | Rapport de projet : besoins, conception, réalisation, tests, organisation, bilan | Pour la soutenance et le dossier final |
 | [uml/](uml/) | Diagrammes UML (à venir) | Conception |
 | [adr/](adr/) | Décisions d'architecture enregistrées | Pour comprendre un choix |
 
