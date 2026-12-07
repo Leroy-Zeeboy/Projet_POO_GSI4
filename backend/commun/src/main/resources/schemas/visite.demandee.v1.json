@@ -52,6 +52,12 @@
             "14H_16H",
             "16H_18H"
           ]
+        },
+        "etudiantId": {
+          "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
         }
       },
       "additionalProperties": true

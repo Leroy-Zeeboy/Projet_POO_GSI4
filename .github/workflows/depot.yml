@@ -1,0 +1,57 @@
+# Contrôles transverses : règles IA synchronisées, contrats lisibles, Docker Compose valide.
+name: depot
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  controles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: .cursorrules est la copie intégrale d'AGENTS.md
+        run: |
+          cp .cursorrules /tmp/cursorrules.depot
+          make regles-ia
+          diff -u /tmp/cursorrules.depot .cursorrules || { echo "::error::.cursorrules désynchronisé : lancer « make regles-ia »"; exit 1; }
+      - name: Schémas d'événements et contrats OpenAPI lisibles
+        run: |
+          python3 - <<'PY'
+          import glob, json, sys, yaml
+          erreurs = 0
+          for chemin in glob.glob('backend/commun/src/main/resources/schemas/*.json'):
+              try:
+                  json.load(open(chemin, encoding='utf-8'))
+              except ValueError as e:
+                  print(f'::error file={chemin}::{e}'); erreurs += 1
+          for chemin in glob.glob('backend/*/src/main/resources/static/openapi.yaml'):
+              try:
+                  yaml.safe_load(open(chemin, encoding='utf-8'))
+              except yaml.YAMLError as e:
+                  print(f'::error file={chemin}::{e}'); erreurs += 1
+          sys.exit(1 if erreurs else 0)
+          PY
+      - name: Docker Compose valide
+        run: |
+          cp .env.example .env
+          docker compose -f infrastructure/docker-compose.yml --profile socle --profile services --profile observabilite config -q
+      - name: Docker Compose PROD valide (valeurs factices)
+        run: |
+          printf '%s\n' DOMAINE=exemple.test ACME_EMAIL=a@exemple.test REGISTRE=r VERSION=v DB_USER=u DB_PASSWORD=p \
+            RABBITMQ_USER=u RABBITMQ_PASSWORD=p KEYCLOAK_ADMIN=a KEYCLOAK_ADMIN_PASSWORD=p MINIO_USER=u \
+            MINIO_PASSWORD=pppppppp MOMO_SECRET=s SMTP_HOST=smtp KC_SECRET_MAINTENANCE=s KC_SECRET_NOTIFICATION=s \
+            > infrastructure/.env
+          docker compose -f infrastructure/docker-compose.prod.yml config -q
+          rm infrastructure/.env
+      - name: Royaume Keycloak et tableaux Grafana lisibles
+        run: |
+          python3 -c "import json; json.load(open('infrastructure/keycloak/realm-logecampus.json'))"
+          for f in infrastructure/grafana/tableaux/*.json tests/newman/*.json; do python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f"; done
+      - name: RG-02 — aucun numéro dans les schémas d'événements
+        run: |
+          if grep -rniE '"(telephone|numeroMobileMoney|numeroRetrait)' backend/commun/src/main/resources/schemas/; then
+            echo "::error::Champ de téléphone dans un schéma d'événement (RG-02)"; exit 1
+          fi

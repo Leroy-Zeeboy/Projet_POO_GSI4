@@ -1,37 +1,872 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — bail-service
-  version: 0.1.0
+  version: 0.3.0
   description: |
     Visites, dossiers, réservations, baux, états des lieux des logements privés.
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+
+    Règles du contrat :
+    - RG-02 : aucune réponse ne contient de coordonnée du bailleur. Le `contactEtudiant` du dossier (EF-28)
+      est le téléphone de l'ÉTUDIANT, transmis au seul bailleur de l'annonce.
+    - RG-04 : la visite est gratuite ; aucun endpoint ne fait payer une visite.
+    - RG-05, EF-30 : une réservation n'est confirmée que sur `paiement.confirme` (type CAUTION) ;
+      un paiement en échec ne réserve rien. Le paiement se lance sur paiement-service.
+    - RG-07 : une seule réservation confirmée ou un seul bail en cours par logement (409).
+    - RG-08 : le bail n'est actif qu'après acceptation du dossier, signature OTP des deux parties et caution payée.
+    - Montants en FCFA entiers ; dates en UTC, affichées en Africa/Douala.
 servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
   - name: visites
-    description: À compléter (préfixe /api/visites)
+    description: Demandes de visite (E06, E07, B06)
   - name: dossiers
-    description: À compléter (préfixe /api/dossiers)
+    description: Dossiers de location (E08, E09, B05)
   - name: reservations
-    description: À compléter (préfixe /api/reservations)
+    description: Réservations par caution (E04, E05)
   - name: baux
-    description: À compléter (préfixe /api/baux)
-paths: {}
+    description: Baux, signature OTP, états des lieux (E10, B07)
+  - name: interne
+    description: Contrôles synchrones par les autres services, hors passerelle
+security:
+  - keycloak: []
+
+paths:
+  /api/visites:
+    post:
+      tags: [visites]
+      operationId: demanderVisite
+      summary: Demander une visite gratuite (E06)
+      description: Date à partir d'aujourd'hui (Africa/Douala), sinon 400. Publie `visite.demandee`.
+      x-exigences: [EF-25, RG-04]
+      x-roles: [ETUDIANT_INSCRIT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DemandeVisite' }
+      responses:
+        '201':
+          description: Visite demandée, en attente du bailleur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Visite' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/visites/miennes:
+    get:
+      tags: [visites]
+      operationId: listerMesVisites
+      summary: Mes visites (E07)
+      x-exigences: [EF-25, EF-26]
+      x-roles: [ETUDIANT_INSCRIT]
+      responses:
+        '200':
+          description: Visites de l'étudiant, les plus proches d'abord
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Visite' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/visites/recues:
+    get:
+      tags: [visites]
+      operationId: listerVisitesRecues
+      summary: Demandes de visite reçues (B06)
+      x-exigences: [EF-26]
+      x-roles: [BAILLEUR]
+      parameters:
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutVisite' }
+      responses:
+        '200':
+          description: Visites des annonces du bailleur
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Visite' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/visites/{visiteId}/decision:
+    post:
+      tags: [visites]
+      operationId: deciderVisite
+      summary: Confirmer, reporter ou refuser une visite (B06)
+      description: Bailleur de l'annonce seulement. `REPORTER` exige une nouvelle date et un nouveau créneau. Publie `visite.decidee`.
+      x-exigences: [EF-26]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/VisiteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionVisite' }
+      responses:
+        '200':
+          description: Décision enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Visite' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/dossiers:
+    post:
+      tags: [dossiers]
+      operationId: deposerDossier
+      summary: Déposer un dossier de location (E08)
+      description: Publie `dossier.depose`. Le contact de l'étudiant n'est visible que du bailleur de l'annonce.
+      x-exigences: [EF-28]
+      x-roles: [ETUDIANT_INSCRIT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DemandeDossier' }
+      responses:
+        '201':
+          description: Dossier déposé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/dossiers/miens:
+    get:
+      tags: [dossiers]
+      operationId: listerMesDossiers
+      summary: Mon dossier, suivi en trois étapes (E09)
+      x-exigences: [EF-29]
+      x-roles: [ETUDIANT_INSCRIT]
+      responses:
+        '200':
+          description: Dossiers de l'étudiant
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Dossier' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/dossiers/recus:
+    get:
+      tags: [dossiers]
+      operationId: listerDossiersRecus
+      summary: Dossiers reçus (B05)
+      x-exigences: [EF-28, EF-29]
+      x-roles: [BAILLEUR]
+      parameters:
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutDossier' }
+      responses:
+        '200':
+          description: Dossiers des annonces du bailleur, avec le contact de l'étudiant
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DossierRecu' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/dossiers/{dossierId}/decision:
+    post:
+      tags: [dossiers]
+      operationId: deciderDossier
+      summary: Accepter ou refuser un dossier (B05)
+      description: Bailleur de l'annonce seulement. Publie `dossier.decide`.
+      x-exigences: [EF-29]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/DossierId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionDossier' }
+      responses:
+        '200':
+          description: Décision enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/reservations:
+    post:
+      tags: [reservations]
+      operationId: ouvrirReservation
+      summary: Ouvrir une réservation avant le paiement de la caution (E03 → E04)
+      description: |
+        Crée la réservation en `EN_ATTENTE_PAIEMENT` ; le client lance ensuite le paiement `CAUTION` sur paiement-service.
+        409 si le logement n'a pas de caution configurée (RG-05) ou s'il est déjà réservé ou loué (RG-07).
+      x-exigences: [EF-30, RG-05, RG-07]
+      x-roles: [ETUDIANT_INSCRIT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [logementId]
+              properties:
+                logementId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Réservation en attente de paiement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: Réservation impossible (pas de caution, logement déjà réservé ou loué)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/reservations/miennes:
+    get:
+      tags: [reservations]
+      operationId: listerMesReservations
+      summary: Mes réservations (E05)
+      x-exigences: [EF-30, EF-38]
+      x-roles: [ETUDIANT_INSCRIT]
+      responses:
+        '200':
+          description: Réservations de l'étudiant
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reservation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/reservations/{reservationId}/annulation:
+    post:
+      tags: [reservations]
+      operationId: annulerReservation
+      summary: Annuler une réservation (étudiant ou bailleur du logement)
+      description: |
+        Publie `reservation.annulee` (motif ANNULATION_ETUDIANT ou ANNULATION_BAILLEUR) ; paiement-service
+        rembourse la caution si elle a été payée. Un refus de dossier annule aussi la réservation (REFUS_BAILLEUR)
+        et une réservation confirmée sans bail signé expire après le délai configuré (EXPIREE, RG-06).
+      x-exigences: [EF-31, RG-06]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Réservation annulée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/baux:
+    post:
+      tags: [baux]
+      operationId: preparerBail
+      summary: Préparer le bail en brouillon après acceptation du dossier (B07)
+      description: Loyer et caution sont repris du logement par le serveur ; seuls la durée, la date de début et la pénalité sont saisies.
+      x-exigences: [EF-33, EF-39, RG-08]
+      x-roles: [BAILLEUR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DemandeBail' }
+      responses:
+        '201':
+          description: Bail en brouillon
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bail' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/baux/miens:
+    get:
+      tags: [baux]
+      operationId: listerMesBaux
+      summary: Baux de l'utilisateur connecté (E10 pour l'étudiant, B07 pour le bailleur)
+      x-exigences: [EF-33, EF-34]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      responses:
+        '200':
+          description: Baux
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Bail' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/baux/{bailId}:
+    get:
+      tags: [baux]
+      operationId: lireBail
+      summary: Détail d'un bail (parties seulement)
+      x-exigences: [EF-33]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      responses:
+        '200':
+          description: Bail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bail' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/baux/{bailId}/pdf:
+    get:
+      tags: [baux]
+      operationId: ouvrirBail
+      summary: Ouvrir le bail (PDF)
+      x-exigences: [EF-33]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      responses:
+        '200':
+          description: Document PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/baux/{bailId}/envoi-signature:
+    post:
+      tags: [baux]
+      operationId: envoyerBailEnSignature
+      summary: Envoyer le brouillon en signature (B07)
+      x-exigences: [EF-33, EF-34]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      responses:
+        '200':
+          description: Bail en attente de signatures
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bail' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/baux/{bailId}/signature:
+    post:
+      tags: [baux]
+      operationId: signerBail
+      summary: Signer le bail avec un OTP (E10, B07)
+      description: |
+        Le code est demandé à `POST /api/comptes/otp` (finalité SIGNATURE_BAIL, référence = bail), puis vérifié
+        ici par appel à utilisateur-service. La signature est horodatée. Après les deux signatures, publie `bail.signe`.
+      x-exigences: [EF-34, RG-08]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otpId, code]
+              properties:
+                otpId: { type: string, format: uuid }
+                code: { type: string, pattern: '^\d{6}$' }
+      responses:
+        '200':
+          description: Signature enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bail' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+        '422':
+          description: Code faux, expiré ou épuisé
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/baux/{bailId}/etats-des-lieux:
+    get:
+      tags: [baux]
+      operationId: listerEtatsDesLieux
+      summary: Consulter les états des lieux du bail (E10, B07)
+      description: Réservé aux deux parties ; photos en URL signée temporaire.
+      x-exigences: [EF-54]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      responses:
+        '200':
+          description: États des lieux, entrée puis sortie
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EtatDesLieux' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    post:
+      tags: [baux]
+      operationId: enregistrerEtatDesLieux
+      summary: État des lieux d'entrée ou de sortie (E10)
+      description: Photos ajoutées en multipart (images seulement, limites en configuration).
+      x-exigences: [EF-54, RG-12]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [nature, realiseLe]
+              properties:
+                nature: { type: string, enum: [ENTREE, SORTIE] }
+                observations: { type: string, maxLength: 2000 }
+                degradationsFcfa: { type: integer, format: int64, minimum: 0, default: 0 }
+                realiseLe: { type: string, format: date-time }
+                photos:
+                  type: array
+                  items: { type: string, format: binary }
+      responses:
+        '201':
+          description: État des lieux enregistré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EtatDesLieux' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/baux/{bailId}/resiliation:
+    post:
+      tags: [baux]
+      operationId: resilierBail
+      summary: Demander la résiliation anticipée (étudiant ou bailleur)
+      description: |
+        Date d'effet = la plus tardive entre la date souhaitée et aujourd'hui + préavis (configuration,
+        `logecampus.bail.preavis`, proposition 30 jours). La fin (`/fin`) ne peut précéder cette date et donne RESILIE.
+      x-exigences: [EF-43]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dateSouhaitee: { type: string, format: date }
+      responses:
+        '200':
+          description: Résiliation enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bail' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/baux/stats:
+    get:
+      tags: [baux]
+      operationId: lireStatistiquesBaux
+      summary: Indicateurs de location (A04)
+      x-exigences: [EF-59]
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Nombre de visites, dossiers, réservations et baux par statut
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [visitesParStatut, dossiersParStatut, reservationsParStatut, bauxParStatut]
+                properties:
+                  visitesParStatut: { type: object, additionalProperties: { type: integer } }
+                  dossiersParStatut: { type: object, additionalProperties: { type: integer } }
+                  reservationsParStatut: { type: object, additionalProperties: { type: integer } }
+                  bauxParStatut: { type: object, additionalProperties: { type: integer } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/baux/{bailId}/fin:
+    post:
+      tags: [baux]
+      operationId: terminerBail
+      summary: Terminer le bail à la sortie
+      description: |
+        Exige l'état des lieux de sortie. Publie `bail.termine` avec les dégradations ;
+        paiement-service calcule la caution restituée (RG-12).
+      x-exigences: [EF-42, RG-12]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/BailId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dateSortie]
+              properties:
+                dateSortie: { type: string, format: date }
+      responses:
+        '200':
+          description: Bail terminé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bail' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /interne/baux/actif:
+    get:
+      tags: [interne]
+      operationId: lireBailActif
+      summary: Bail actif d'un étudiant (maintenance-service avant un signalement, RG-13)
+      x-exigences: [EF-44, RG-13]
+      x-roles: [SERVICE]
+      parameters:
+        - name: etudiantId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Bail actif
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bailId, logementId, bailleurId]
+                properties:
+                  bailId: { type: string, format: uuid }
+                  logementId: { type: string, format: uuid }
+                  bailleurId: { type: string, format: uuid }
+        '404':
+          description: Aucun bail actif
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /interne/visites/effectuee:
+    get:
+      tags: [interne]
+      operationId: lireVisiteEffectuee
+      summary: L'étudiant a-t-il visité ce logement ? (logement-service avant un signalement, EF-32)
+      x-exigences: [EF-32]
+      x-roles: [SERVICE]
+      parameters:
+        - name: etudiantId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: logementId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Vrai si une visite confirmée a eu lieu (date atteinte, Africa/Douala)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [effectuee]
+                properties:
+                  effectuee: { type: boolean }
+
 components:
   securitySchemes:
     keycloak:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  parameters:
+    VisiteId:
+      name: visiteId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    DossierId:
+      name: dossierId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    BailId:
+      name: bailId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    DonneesInvalides:
+      description: Données invalides ; la propriété `champs` donne le message de chaque champ
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    NonAuthentifie:
+      description: Jeton absent ou expiré
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Rôle insuffisant ou ressource d'un autre utilisateur
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Ressource introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    TransitionInterdite:
+      description: Action impossible dans l'état courant (TransitionInterditeException)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
   schemas:
     Probleme:
       type: object
-      description: Erreur au format ProblemDetail (RFC 9457)
+      description: Erreur au format ProblemDetail (RFC 9457), message en français
       properties:
         type: { type: string }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-security:
-  - keycloak: []
+        champs:
+          type: object
+          additionalProperties: { type: string }
+
+    MontantFcfa:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Montant en francs CFA entiers
+
+    Creneau:
+      type: string
+      description: H09_11 « 9 h-11 h », H11_13 « 11 h-13 h », H14_16 « 14 h-16 h », H16_18 « 16 h-18 h »
+      enum: [H09_11, H11_13, H14_16, H16_18]
+
+    StatutVisite:
+      type: string
+      description: EN_ATTENTE « En attente », CONFIRMEE « Confirmée », REPORTEE « Reportée », REFUSEE « Refusée »
+      enum: [EN_ATTENTE, CONFIRMEE, REPORTEE, REFUSEE]
+
+    DemandeVisite:
+      type: object
+      required: [logementId, date, creneau]
+      properties:
+        logementId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        creneau: { $ref: '#/components/schemas/Creneau' }
+
+    Visite:
+      type: object
+      required: [id, logementId, titreLogement, date, creneau, statut]
+      properties:
+        id: { type: string, format: uuid }
+        logementId: { type: string, format: uuid }
+        titreLogement: { type: string }
+        date: { type: string, format: date }
+        creneau: { $ref: '#/components/schemas/Creneau' }
+        statut: { $ref: '#/components/schemas/StatutVisite' }
+        dateReportee: { type: string, format: date, nullable: true }
+        creneauReporte: { allOf: [{ $ref: '#/components/schemas/Creneau' }], nullable: true }
+
+    DecisionVisite:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [CONFIRMER, REPORTER, REFUSER] }
+        nouvelleDate: { type: string, format: date }
+        nouveauCreneau: { $ref: '#/components/schemas/Creneau' }
+
+    StatutDossier:
+      type: string
+      description: |
+        DEPOSE « Transmis », PIECES_DEMANDEES « Pièces demandées », ACCEPTE « Accepté »,
+        REFUSE « Refusé », BAIL_PREPARE « Bail préparé »
+      enum: [DEPOSE, PIECES_DEMANDEES, ACCEPTE, REFUSE, BAIL_PREPARE]
+
+    DemandeDossier:
+      type: object
+      required: [logementId, contactEtudiant, dateEntreeSouhaitee]
+      properties:
+        logementId: { type: string, format: uuid }
+        contactEtudiant:
+          type: string
+          description: Téléphone de l'étudiant (EF-28), transmis au seul bailleur de l'annonce
+          pattern: '^(237)?6\d{8}$'
+        dateEntreeSouhaitee: { type: string, format: date }
+        message: { type: string, maxLength: 500 }
+
+    Dossier:
+      type: object
+      description: Vue de l'étudiant (E09)
+      required: [id, logementId, titreLogement, statut, etape, deposeLe]
+      properties:
+        id: { type: string, format: uuid }
+        logementId: { type: string, format: uuid }
+        titreLogement: { type: string }
+        statut: { $ref: '#/components/schemas/StatutDossier' }
+        etape:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: 1 visite et dossier, 2 validation du bailleur, 3 bail-caution-état des lieux
+        motifDecision: { type: string, nullable: true }
+        dateEntreeSouhaitee: { type: string, format: date }
+        deposeLe: { type: string, format: date-time }
+
+    DossierRecu:
+      description: Vue du bailleur de l'annonce (B05), avec le contact de l'étudiant
+      allOf:
+        - $ref: '#/components/schemas/Dossier'
+        - type: object
+          required: [nomEtudiant, contactEtudiant]
+          properties:
+            nomEtudiant: { type: string }
+            contactEtudiant: { type: string }
+            message: { type: string, nullable: true }
+
+    DecisionDossier:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [ACCEPTER, REFUSER, DEMANDER_PIECES] }
+        motif: { type: string, maxLength: 500 }
+
+    StatutReservation:
+      type: string
+      description: |
+        EN_ATTENTE_PAIEMENT « En attente », CONFIRMEE « Réservation confirmée », ANNULEE « Annulée »,
+        EXPIREE « Expirée », CONVERTIE_EN_BAIL « Bail signé »
+      enum: [EN_ATTENTE_PAIEMENT, CONFIRMEE, ANNULEE, EXPIREE, CONVERTIE_EN_BAIL]
+
+    Reservation:
+      type: object
+      required: [id, logementId, titreLogement, cautionFcfa, statut, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        logementId: { type: string, format: uuid }
+        titreLogement: { type: string }
+        cautionFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        statut: { $ref: '#/components/schemas/StatutReservation' }
+        paiementId: { type: string, format: uuid, nullable: true }
+        expireLe: { type: string, format: date-time, nullable: true }
+        motifAnnulation:
+          type: string
+          nullable: true
+          enum: [REFUS_BAILLEUR, ANNULATION_BAILLEUR, ANNULATION_ETUDIANT, EXPIREE]
+        creeLe: { type: string, format: date-time }
+
+    DemandeBail:
+      type: object
+      required: [dossierId, dureeMois, dateDebut]
+      properties:
+        dossierId: { type: string, format: uuid }
+        dureeMois: { type: integer, minimum: 1 }
+        dateDebut: { type: string, format: date }
+        penaliteRetardFcfa:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+          description: Pénalité de retard fixée dans le bail (EF-39) ; le délai de grâce vient de la configuration
+
+    StatutBail:
+      type: string
+      description: |
+        BROUILLON « Brouillon », EN_ATTENTE_SIGNATURES « À signer », SIGNE « Signé par les deux parties »,
+        ACTIF « Actif », EN_RETARD « En retard », TERMINE « Terminé », RESILIE « Résilié »
+      enum: [BROUILLON, EN_ATTENTE_SIGNATURES, SIGNE, ACTIF, EN_RETARD, TERMINE, RESILIE]
+
+    Bail:
+      type: object
+      required: [id, logementId, titreLogement, loyerMensuelFcfa, loyerAnnuelFcfa, cautionFcfa, dureeMois, dateDebut, statut]
+      properties:
+        id: { type: string, format: uuid }
+        logementId: { type: string, format: uuid }
+        titreLogement: { type: string }
+        loyerMensuelFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        loyerAnnuelFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        cautionFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        penaliteRetardFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        dureeMois: { type: integer }
+        dateDebut: { type: string, format: date }
+        statut: { $ref: '#/components/schemas/StatutBail' }
+        signeEtudiantLe: { type: string, format: date-time, nullable: true }
+        signeBailleurLe: { type: string, format: date-time, nullable: true }
+        cautionPayee: { type: boolean, description: 'RG-08 : le bail signé devient actif quand la caution est payée' }
+        dateEffetResiliation: { type: string, format: date, nullable: true }
+        dateSortie: { type: string, format: date, nullable: true }
+
+    EtatDesLieux:
+      type: object
+      required: [id, bailId, nature, degradationsFcfa, realiseLe, photos]
+      properties:
+        id: { type: string, format: uuid }
+        bailId: { type: string, format: uuid }
+        nature: { type: string, enum: [ENTREE, SORTIE] }
+        observations: { type: string, nullable: true }
+        degradationsFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        realiseLe: { type: string, format: date-time }
+        photos:
+          type: array
+          items: { type: string, format: uri }

@@ -14,6 +14,11 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      # Au-delà de la taille métier (logecampus.photos.taille-max) pour renvoyer un 413 explicite.
+      max-file-size: 10MB
+      max-request-size: 12MB
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
     consumer:
@@ -38,6 +43,18 @@ spring:
 logecampus:
   securite:
     chemins-publics: 
+  photos:
+    # RG-15 : images uniquement, 6 photos par annonce, 5 Mo (valeurs proposées, paramétrables).
+    nombre-max: ${PHOTOS_NOMBRE_MAX:6}
+    taille-max: ${PHOTOS_TAILLE_MAX:5MB}
+    largeur-vignette: 320
+    largeur-moyenne: 1024
+    validite-url: PT12H
+  minio:
+    url: ${MINIO_URL:http://localhost:9000}
+    utilisateur: ${MINIO_USER:logecampus}
+    mot-de-passe: ${MINIO_PASSWORD:}
+    bucket-photos: photos
 
 springdoc:
   api-docs:

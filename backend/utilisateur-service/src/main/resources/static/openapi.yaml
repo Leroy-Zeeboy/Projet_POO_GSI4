@@ -1,31 +1,731 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — utilisateur-service
-  version: 0.1.0
+  version: 0.3.0
   description: |
     Bailleurs, pièces, validation ; profil étudiant, statut inscrit ; OTP.
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+
+    Règles du contrat :
+    - RG-02 : le téléphone du bailleur est reçu à l'inscription (B01) mais n'est jamais renvoyé ;
+      les réponses ne contiennent qu'un numéro masqué.
+    - Le statut « Étudiant inscrit » ne change que sur l'événement `paiement.confirme` de type INSCRIPTION
+      (RG-01, RG-09) : aucun endpoint client ne l'accorde.
+    - Les identifiants (`bailleurId`, `etudiantId`) sont le `sub` du jeton Keycloak.
+    - Les chemins `/interne/**` ne sont pas routés par la passerelle : appels de service à service
+      (OpenFeign + Consul), jeton de compte de service.
+    - Dates en UTC (ISO 8601), affichées en Africa/Douala.
 servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
-  - name: comptes
-    description: À compléter (préfixe /api/comptes)
-paths: {}
+  - name: bailleurs
+    description: Compte bailleur et vérification (B01, B02)
+  - name: administration
+    description: File de validation et suspension des bailleurs (A01, A03)
+  - name: etudiants
+    description: Profil étudiant et statut d'inscription (E02, E16)
+  - name: otp
+    description: Codes à usage unique envoyés par SMS et par e-mail
+  - name: interne
+    description: Contrôles synchrones entre services, hors passerelle
+security:
+  - keycloak: []
+
+paths:
+  /api/comptes/bailleurs:
+    post:
+      tags: [bailleurs]
+      operationId: creerCompteBailleur
+      summary: Créer le compte bailleur (B01)
+      description: |
+        Le compte est créé en statut `EN_ATTENTE`. Les pièces sont déposées dans le bucket MinIO privé `pieces` ;
+        type réel (image ou PDF) et taille contrôlés côté serveur.
+      x-exigences: [EF-05, EF-06]
+      x-roles: [BAILLEUR]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/DemandeCompteBailleur' }
+      responses:
+        '201':
+          description: Compte créé, en attente de validation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteBailleur' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '413': { $ref: '#/components/responses/FichierRefuse' }
+        '415': { $ref: '#/components/responses/FichierRefuse' }
+    get:
+      tags: [administration]
+      operationId: listerComptesBailleurs
+      summary: File de validation des bailleurs (A01)
+      x-exigences: [EF-56]
+      x-roles: [ADMIN]
+      parameters:
+        - name: statut
+          in: query
+          schema: { $ref: '#/components/schemas/StatutBailleur' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Comptes, du plus ancien au plus récent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageDossiersBailleur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/comptes/bailleurs/moi:
+    get:
+      tags: [bailleurs]
+      operationId: lireMonCompteBailleur
+      summary: Statut de vérification du bailleur connecté (B02)
+      x-exigences: [EF-06]
+      x-roles: [BAILLEUR]
+      responses:
+        '200':
+          description: Compte du bailleur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteBailleur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    put:
+      tags: [bailleurs]
+      operationId: soumettreANouveau
+      summary: Corriger et soumettre à nouveau (B02)
+      description: Permis seulement en statut `CORRECTION_DEMANDEE` ; le compte repasse `EN_ATTENTE`. Sinon 409.
+      x-exigences: [EF-06]
+      x-roles: [BAILLEUR]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/DemandeCompteBailleur' }
+      responses:
+        '200':
+          description: Compte soumis à nouveau
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteBailleur' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/comptes/bailleurs/{bailleurId}:
+    get:
+      tags: [administration]
+      operationId: lireDossierBailleur
+      summary: Dossier d'un bailleur à vérifier (A01)
+      x-exigences: [EF-56]
+      x-roles: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/BailleurId'
+      responses:
+        '200':
+          description: Identité et pièces reçues
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DossierBailleur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/comptes/bailleurs/{bailleurId}/pieces/{pieceId}/url:
+    get:
+      tags: [administration]
+      operationId: obtenirUrlPiece
+      summary: URL signée de courte durée pour consulter une pièce
+      x-exigences: [EF-56]
+      x-roles: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/BailleurId'
+        - name: pieceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: URL signée
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expireLe]
+                properties:
+                  url: { type: string, format: uri }
+                  expireLe: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/comptes/bailleurs/{bailleurId}/decision:
+    post:
+      tags: [administration]
+      operationId: deciderCompteBailleur
+      summary: Valider, demander une correction ou refuser (A01)
+      description: |
+        `VALIDER` publie `bailleur.valide`. Un motif est obligatoire pour `DEMANDER_CORRECTION` et `REFUSER`.
+        Décision possible seulement sur un compte `EN_ATTENTE` (sinon 409). Action tracée au journal d'audit.
+      x-exigences: [EF-06, EF-56, EF-60, RG-03]
+      x-roles: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/BailleurId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionBailleur' }
+      responses:
+        '200':
+          description: Décision enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteBailleur' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/comptes/bailleurs/{bailleurId}/suspension:
+    post:
+      tags: [administration]
+      operationId: suspendreBailleur
+      summary: Suspendre un bailleur signalé (A03)
+      description: Publie `bailleur.suspendu` ; ses annonces sortent du catalogue, les baux en cours restent honorés (RG-16).
+      x-exigences: [EF-58, EF-60, RG-16]
+      x-roles: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/BailleurId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Bailleur suspendu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteBailleur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/comptes/etudiants/moi:
+    get:
+      tags: [etudiants]
+      operationId: lireMonProfilEtudiant
+      summary: Profil et statut d'inscription de l'étudiant connecté (en-tête, E16)
+      description: Le profil est créé au premier appel, en statut `VISITEUR`.
+      x-exigences: [EF-03, EF-07]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      responses:
+        '200':
+          description: Profil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfilEtudiant' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+    put:
+      tags: [etudiants]
+      operationId: modifierMonProfilEtudiant
+      summary: Modifier le campus et les préférences (E16)
+      x-exigences: [EF-07]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModificationProfilEtudiant' }
+      responses:
+        '200':
+          description: Profil modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfilEtudiant' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/comptes/otp:
+    post:
+      tags: [otp]
+      operationId: demanderOtp
+      summary: Envoyer un code à usage unique par SMS et par e-mail
+      description: |
+        Durée de vie et nombre d'essais en configuration. Limitation de débit à la passerelle.
+        Pour `SIGNATURE_BAIL`, `referenceObjet` est l'identifiant du bail.
+      x-exigences: [EF-04, EF-34]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT, BAILLEUR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DemandeOtp' }
+      responses:
+        '202':
+          description: Code envoyé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpEnvoye' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+
+  /api/comptes/otp/{otpId}/verification:
+    post:
+      tags: [otp]
+      operationId: verifierOtp
+      summary: Vérifier un code reçu
+      description: Un code ne sert qu'une fois. Code faux = 422 avec les essais restants ; code expiré ou épuisé = 410.
+      x-exigences: [EF-04, EF-34]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/OtpId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^\d{6}$' }
+      responses:
+        '200':
+          description: Code vérifié, horodaté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpVerifie' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '410':
+          description: Code expiré ou nombre d'essais épuisé
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '422':
+          description: Code faux
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/comptes/audit:
+    get:
+      tags: [administration]
+      operationId: lireJournalAudit
+      summary: Journal d'audit des validations et suspensions de bailleurs
+      description: Insertions seulement (déclencheur PostgreSQL) ; du plus récent au plus ancien.
+      x-exigences: [EF-60]
+      x-roles: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Entrées du journal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageJournalAudit' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/comptes/stats:
+    get:
+      tags: [administration]
+      operationId: lireStatistiquesComptes
+      summary: Indicateurs des comptes pour le tableau de bord (A04)
+      x-exigences: [EF-59]
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Nombre de bailleurs et d'étudiants par statut
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatistiquesComptes' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /interne/bailleurs/{bailleurId}/validation:
+    get:
+      tags: [interne]
+      operationId: lireValidationBailleur
+      summary: Le bailleur est-il validé ? (contrôle de logement-service avant publication)
+      x-exigences: [RG-03, RG-16]
+      x-roles: [SERVICE]
+      parameters:
+        - $ref: '#/components/parameters/BailleurId'
+      responses:
+        '200':
+          description: Statut du compte
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bailleurId, statut, peutPublier]
+                properties:
+                  bailleurId: { type: string, format: uuid }
+                  statut: { $ref: '#/components/schemas/StatutBailleur' }
+                  peutPublier: { type: boolean, description: 'Vrai seulement en statut VALIDE' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /interne/bailleurs/{bailleurId}/coordonnees-retrait:
+    get:
+      tags: [interne]
+      operationId: lireCoordonneesRetrait
+      summary: Numéro Mobile Money de retrait du bailleur (paiement-service uniquement)
+      description: |
+        Seule sortie du numéro de retrait, pour exécuter un retrait (RG-10). Réservé au rôle SERVICE,
+        jamais routé par la passerelle (`/interne/**` refusé) ; le numéro n'est jamais journalisé (RG-02).
+      x-exigences: [RG-10, RG-02]
+      x-roles: [SERVICE]
+      parameters:
+        - $ref: '#/components/parameters/BailleurId'
+      responses:
+        '200':
+          description: Coordonnées de retrait
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bailleurId, statut, operateurRetrait, numeroRetrait]
+                properties:
+                  bailleurId: { type: string, format: uuid }
+                  statut: { $ref: '#/components/schemas/StatutBailleur' }
+                  operateurRetrait: { $ref: '#/components/schemas/Operateur' }
+                  numeroRetrait: { type: string, pattern: '^(237)?6\d{8}$' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /interne/otp/{otpId}/consommation:
+    post:
+      tags: [interne]
+      operationId: consommerOtp
+      summary: Vérifier et consommer un code pour le compte d'un autre service (signature du bail)
+      description: Utilisé par bail-service ; renvoie l'horodatage de la vérification.
+      x-exigences: [EF-34]
+      x-roles: [SERVICE]
+      parameters:
+        - $ref: '#/components/parameters/OtpId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, utilisateurId, finalite, referenceObjet]
+              properties:
+                code: { type: string, pattern: '^\d{6}$' }
+                utilisateurId: { type: string, format: uuid }
+                finalite: { $ref: '#/components/schemas/FinaliteOtp' }
+                referenceObjet: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Code vérifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpVerifie' }
+        '410':
+          description: Code expiré ou épuisé
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '422':
+          description: Code faux ou ne correspondant pas à l'objet
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
 components:
   securitySchemes:
     keycloak:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  parameters:
+    BailleurId:
+      name: bailleurId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OtpId:
+      name: otpId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Taille:
+      name: taille
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    DonneesInvalides:
+      description: Données invalides ; la propriété `champs` donne le message de chaque champ
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    NonAuthentifie:
+      description: Jeton absent ou expiré
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Rôle insuffisant ou ressource d'un autre utilisateur
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Ressource introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Conflit:
+      description: Un compte bailleur existe déjà pour cet utilisateur
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    TransitionInterdite:
+      description: Action impossible dans l'état courant (TransitionInterditeException)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    FichierRefuse:
+      description: Fichier trop lourd ou d'un type non accepté (image ou PDF)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    TropDeRequetes:
+      description: Limite de débit de la passerelle atteinte
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
   schemas:
     Probleme:
       type: object
-      description: Erreur au format ProblemDetail (RFC 9457)
+      description: Erreur au format ProblemDetail (RFC 9457), message en français
       properties:
         type: { type: string }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-security:
-  - keycloak: []
+        champs:
+          type: object
+          description: Erreurs de validation, par champ
+          additionalProperties: { type: string }
+        essaisRestants:
+          type: integer
+          description: OTP faux (422) seulement
+
+    Campus:
+      type: string
+      enum: [YAOUNDE_1, DOUALA, DSCHANG, BUEA, SOA]
+
+    TypeLogement:
+      type: string
+      enum: [CHAMBRE, STUDIO, APPARTEMENT, MINI_CITE]
+
+    Operateur:
+      type: string
+      enum: [MTN, ORANGE]
+
+    NumeroMasque:
+      type: string
+      description: Numéro masqué, seuls les 2 premiers et 2 derniers chiffres sont visibles
+      example: '67•••••56'
+
+    StatutBailleur:
+      type: string
+      description: |
+        EN_ATTENTE « En attente », VALIDE « Validé », CORRECTION_DEMANDEE « Correction demandée »,
+        REFUSE « Refusé », SUSPENDU « Suspendu ».
+      enum: [EN_ATTENTE, VALIDE, CORRECTION_DEMANDEE, REFUSE, SUSPENDU]
+
+    DemandeCompteBailleur:
+      type: object
+      description: Seul message où le téléphone du bailleur circule ; il n'est jamais renvoyé (RG-02).
+      required: [nomComplet, telephoneRetrait, operateurRetrait, typePiece, numeroPiece, adresse, pieceIdentite, preuvePropriete]
+      properties:
+        nomComplet: { type: string, minLength: 3, maxLength: 150 }
+        telephoneRetrait:
+          type: string
+          description: Numéro d'inscription et de retrait Mobile Money (RG-10)
+          pattern: '^(237)?6\d{8}$'
+        operateurRetrait: { $ref: '#/components/schemas/Operateur' }
+        typePiece: { type: string, enum: [CNI, PASSEPORT] }
+        numeroPiece: { type: string, maxLength: 50 }
+        adresse: { type: string, maxLength: 255 }
+        pieceIdentite: { type: string, format: binary, description: 'Image ou PDF' }
+        preuvePropriete: { type: string, format: binary, description: 'Preuve de propriété ou mandat, image ou PDF' }
+
+    CompteBailleur:
+      type: object
+      required: [id, nomComplet, statut, numeroRetraitMasque, operateurRetrait, soumisLe]
+      properties:
+        id: { type: string, format: uuid }
+        nomComplet: { type: string }
+        statut: { $ref: '#/components/schemas/StatutBailleur' }
+        motifDecision: { type: string, nullable: true, description: "Message de l'administrateur (B02)" }
+        numeroRetraitMasque: { $ref: '#/components/schemas/NumeroMasque' }
+        operateurRetrait: { $ref: '#/components/schemas/Operateur' }
+        soumisLe: { type: string, format: date-time }
+        decideLe: { type: string, format: date-time, nullable: true }
+
+    Piece:
+      type: object
+      required: [id, nature, typeMime, deposeeLe]
+      properties:
+        id: { type: string, format: uuid }
+        nature: { type: string, enum: [IDENTITE, PROPRIETE_OU_MANDAT] }
+        typeMime: { type: string }
+        deposeeLe: { type: string, format: date-time }
+
+    DossierBailleur:
+      type: object
+      description: Vue administrateur ; le téléphone n'y figure pas (RG-02), seulement le numéro masqué.
+      required: [id, nomComplet, typePiece, numeroPiece, adresse, statut, numeroRetraitMasque, pieces, soumisLe]
+      properties:
+        id: { type: string, format: uuid }
+        nomComplet: { type: string }
+        typePiece: { type: string, enum: [CNI, PASSEPORT] }
+        numeroPiece: { type: string }
+        adresse: { type: string }
+        statut: { $ref: '#/components/schemas/StatutBailleur' }
+        numeroRetraitMasque: { $ref: '#/components/schemas/NumeroMasque' }
+        pieces:
+          type: array
+          items: { $ref: '#/components/schemas/Piece' }
+        soumisLe: { type: string, format: date-time }
+
+    PageDossiersBailleur:
+      type: object
+      required: [contenu, page, taille, total]
+      properties:
+        contenu:
+          type: array
+          items: { $ref: '#/components/schemas/DossierBailleur' }
+        page: { type: integer }
+        taille: { type: integer }
+        total: { type: integer, format: int64 }
+
+    DecisionBailleur:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [VALIDER, DEMANDER_CORRECTION, REFUSER] }
+        motif:
+          type: string
+          maxLength: 500
+          description: Obligatoire pour DEMANDER_CORRECTION et REFUSER
+
+    StatutInscription:
+      type: string
+      description: VISITEUR « Visiteur », PAIEMENT_EN_ATTENTE « En attente », INSCRIT « Étudiant inscrit »
+      enum: [VISITEUR, PAIEMENT_EN_ATTENTE, INSCRIT]
+
+    ProfilEtudiant:
+      type: object
+      required: [id, nomComplet, statutInscription]
+      properties:
+        id: { type: string, format: uuid }
+        nomComplet: { type: string }
+        campus: { allOf: [{ $ref: '#/components/schemas/Campus' }], nullable: true }
+        typeLogementPrefere: { allOf: [{ $ref: '#/components/schemas/TypeLogement' }], nullable: true }
+        budgetMaxFcfa: { type: integer, format: int64, minimum: 0, nullable: true }
+        statutInscription: { $ref: '#/components/schemas/StatutInscription' }
+        recuNumero: { type: string, nullable: true, description: "Reçu d'inscription numéroté (EF-03)" }
+        inscritLe: { type: string, format: date-time, nullable: true }
+
+    ModificationProfilEtudiant:
+      type: object
+      required: [nomComplet]
+      properties:
+        nomComplet: { type: string, minLength: 3, maxLength: 150 }
+        campus: { $ref: '#/components/schemas/Campus' }
+        typeLogementPrefere: { $ref: '#/components/schemas/TypeLogement' }
+        budgetMaxFcfa: { type: integer, format: int64, minimum: 0 }
+
+    FinaliteOtp:
+      type: string
+      enum: [INSCRIPTION, CONNEXION, SIGNATURE_BAIL]
+
+    DemandeOtp:
+      type: object
+      required: [finalite]
+      properties:
+        finalite: { $ref: '#/components/schemas/FinaliteOtp' }
+        referenceObjet: { type: string, format: uuid, description: 'Bail à signer pour SIGNATURE_BAIL' }
+
+    OtpEnvoye:
+      type: object
+      required: [otpId, expireLe, canaux]
+      properties:
+        otpId: { type: string, format: uuid }
+        expireLe: { type: string, format: date-time }
+        canaux:
+          type: array
+          items: { type: string, enum: [SMS, EMAIL] }
+
+    OtpVerifie:
+      type: object
+      required: [otpId, verifieLe]
+      properties:
+        otpId: { type: string, format: uuid }
+        verifieLe: { type: string, format: date-time }
+
+    EntreeJournalAudit:
+      type: object
+      required: [id, action, acteurId, cibleId, survenuLe]
+      properties:
+        id: { type: string, format: uuid }
+        action:
+          type: string
+          enum: [BAILLEUR_VALIDE, BAILLEUR_CORRECTION_DEMANDEE, BAILLEUR_REFUSE, BAILLEUR_SUSPENDU]
+        acteurId: { type: string, format: uuid, description: Administrateur auteur de l'action }
+        cibleId: { type: string, format: uuid, description: Bailleur concerné }
+        motif: { type: string, nullable: true }
+        survenuLe: { type: string, format: date-time }
+
+    PageJournalAudit:
+      type: object
+      required: [contenu, page, taille, total]
+      properties:
+        contenu:
+          type: array
+          items: { $ref: '#/components/schemas/EntreeJournalAudit' }
+        page: { type: integer }
+        taille: { type: integer }
+        total: { type: integer, format: int64 }
+
+    StatistiquesComptes:
+      type: object
+      required: [bailleursParStatut, etudiantsParStatut]
+      properties:
+        bailleursParStatut:
+          type: object
+          description: Clés = StatutBailleur
+          additionalProperties: { type: integer, format: int64 }
+        etudiantsParStatut:
+          type: object
+          description: Clés = StatutInscription
+          additionalProperties: { type: integer, format: int64 }

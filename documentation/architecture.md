@@ -106,6 +106,8 @@ Chaque événement porte une enveloppe commune : `eventId`, `type`, `version`, `
 | `documents.generation` | bail, paiement | bail, paiement | Bail et quittances PDF (PDFBox) |
 | `notifications.envoi` | notification | notification | 3 tentatives, puis file d'erreurs (DLQ) |
 
+> **Écart décidé au rattrapage du 7 décembre 2026 (paiement-service, à valider par l'équipe).** Les relances de loyer sont produites par une tâche planifiée quotidienne (`logecampus.paiement.relances-cron`, 8 h Africa/Douala) qui lit les échéances impayées et note chaque relance envoyée dans la table `relance_envoyee` : elle reprend après un redémarrage et n'envoie jamais deux fois la même relance. Les relances partent comme événements Kafka `loyer.relance` (et `loyer.en-retard` à J+1), consommés par notification-service. La quittance PDF est générée à la demande (PDFBox), sans passer par `documents.generation`.
+
 ### 2.4 Règles d'argent communes
 
 - La référence de l'opérateur porte une contrainte d'unicité : un rappel reçu deux fois ne crédite qu'une fois (RG-09).
@@ -114,6 +116,9 @@ Chaque événement porte une enveloppe commune : `eventId`, `type`, `version`, `
 - Montants en FCFA entiers (`long`), jamais en virgule flottante.
 - Toute demande de paiement ou de retrait porte un en-tête `Idempotency-Key` (UUID du client) : un renvoi ne crée pas de second débit.
 - Le client n'envoie jamais le montant à payer : paiement-service le calcule (inscription en configuration, caution lue dans logement-service par OpenFeign, loyer × 1 ou × 12).
+- Grand livre à deux comptes : `COLLECTE` (argent réellement détenu) et `BAILLEUR` (soldes virtuels). Un paiement confirmé crédite la collecte et, pour une caution ou un loyer, le solde du bailleur ; un décaissement (retrait, remboursement, restitution) débite le solde dès la demande, puis la collecte à la confirmation de l'opérateur ; un échec passe une écriture inverse.
+- Liquidités disponibles pour un retrait = liquidités de la collecte − décaissements en attente. Les décaissements sont sérialisés par un verrou PostgreSQL.
+- Rapprochement : `GET /api/soldes/collecte/rapprochement` compare les écritures de collecte au relevé des opérateurs ; journal d'audit des paiements et retraits en insertion seule (EF-60).
 
 ## 3. Sécurité, déploiement et dépôt
 

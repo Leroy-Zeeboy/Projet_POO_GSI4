@@ -1,0 +1,12 @@
+{
+  "name": "logecampus-cypress",
+  "private": true,
+  "description": "Parcours web de bout en bout (CdC 9) — propriétaire : Bertrand",
+  "scripts": {
+    "test": "cypress run",
+    "ouvrir": "cypress open"
+  },
+  "devDependencies": {
+    "cypress": "^13.15.0"
+  }
+}

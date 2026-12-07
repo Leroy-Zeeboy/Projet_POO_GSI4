@@ -1,0 +1,107 @@
+# Images Docker (S1) : construites et poussées sur GHCR à chaque fusion dans develop ou main,
+# analysées par Trivy (S6), puis déploiement automatique sur TEST depuis develop (architecture.md, 3.2).
+name: images
+
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRE: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  jars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Les tests tournent dans le workflow backend ; ici on ne fait que l'empaquetage.
+      - run: mvn -B -f backend/pom.xml -DskipTests package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jars
+          path: |
+            backend/*/target/*.jar
+            infrastructure/momo-simulateur/target/*.jar
+          retention-days: 1
+
+  image:
+    needs: jars
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        composant:
+          - { nom: gateway, dossier: backend/gateway }
+          - { nom: utilisateur-service, dossier: backend/utilisateur-service }
+          - { nom: logement-service, dossier: backend/logement-service }
+          - { nom: recherche-service, dossier: backend/recherche-service }
+          - { nom: bail-service, dossier: backend/bail-service }
+          - { nom: paiement-service, dossier: backend/paiement-service }
+          - { nom: maintenance-service, dossier: backend/maintenance-service }
+          - { nom: cite-service, dossier: backend/cite-service }
+          - { nom: notification-service, dossier: backend/notification-service }
+          - { nom: momo-simulateur, dossier: infrastructure/momo-simulateur }
+          - { nom: web, dossier: frontend-web }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jars
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construire et pousser
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.composant.dossier }}
+          push: true
+          tags: |
+            ${{ env.REGISTRE }}/logecampus-${{ matrix.composant.nom }}:${{ github.sha }}
+            ${{ env.REGISTRE }}/logecampus-${{ matrix.composant.nom }}:${{ github.ref_name }}
+      - name: Trivy — vulnérabilités critiques et hautes de l'image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.REGISTRE }}/logecampus-${{ matrix.composant.nom }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: .trivyignore
+
+  deploiement-test:
+    needs: image
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: test
+    steps:
+      - name: Déployer sur le serveur TEST
+        env:
+          HOTE: ${{ secrets.TEST_SSH_HOTE }}
+          UTILISATEUR: ${{ secrets.TEST_SSH_UTILISATEUR }}
+          CLE: ${{ secrets.TEST_SSH_CLE }}
+        run: |
+          if [ -z "$HOTE" ]; then
+            echo "::warning::Secrets TEST_SSH_* absents : déploiement TEST ignoré (serveur TEST à fournir)."
+            exit 0
+          fi
+          mkdir -p ~/.ssh && echo "$CLE" > ~/.ssh/id_test && chmod 600 ~/.ssh/id_test
+          ssh -i ~/.ssh/id_test -o StrictHostKeyChecking=accept-new "$UTILISATEUR@$HOTE" \
+            "cd /opt/logecampus && VERSION=${GITHUB_SHA} docker compose -f docker-compose.prod.yml up -d --pull always"

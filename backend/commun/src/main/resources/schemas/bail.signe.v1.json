@@ -65,6 +65,11 @@
         "dureeMois": {
           "type": "integer",
           "minimum": 0
+        },
+        "penaliteRetardFcfa": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Facultatif : pénalité de retard fixée dans le bail (EF-39, RG-11) ; 0 si absente"
         }
       },
       "additionalProperties": true

@@ -41,6 +41,9 @@
         },
         "etudiantId": {
           "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
         }
       },
       "additionalProperties": true

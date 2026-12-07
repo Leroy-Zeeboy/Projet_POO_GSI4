@@ -1,0 +1,25 @@
+{
+  "name": "LogeCampus TEST",
+  "values": [
+    {
+      "key": "base",
+      "value": "http://localhost:8080",
+      "enabled": true
+    },
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8180",
+      "enabled": true
+    },
+    {
+      "key": "mailpit",
+      "value": "http://localhost:8025",
+      "enabled": true
+    },
+    {
+      "key": "motDePasse",
+      "value": "",
+      "enabled": true
+    }
+  ]
+}

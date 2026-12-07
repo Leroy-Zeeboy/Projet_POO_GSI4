@@ -1,31 +1,403 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — maintenance-service
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Incidents (signalement, statuts, confirmation).
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+
+    Règles du contrat :
+    - RG-13 : seul un locataire à bail actif signale un incident (contrôle synchrone
+      `GET /interne/baux/actif` de bail-service) ; sinon 403.
+    - RG-13, EF-45 : les statuts avancent dans l'ordre RECU → PLANIFIE → RESOLU ; la clôture (CONFIRME)
+      suit la confirmation du locataire. Une action hors ordre renvoie 409 (patron State).
+    - EF-48 : un incident RESOLU que le locataire juge non résolu passe à ROUVERT, puis repart vers PLANIFIE.
+    - EF-46 : `delaiTraitementMinutes` mesure le temps entre le signalement et la confirmation du locataire.
+    - EF-47 : `panne.signalee` à la création (bailleur averti) et `incident.statut-change` à chaque changement
+      (locataire averti).
+    - RG-02 : aucune réponse ne contient de coordonnée du bailleur ; aucune messagerie.
+    - Photo facultative : image JPEG, PNG ou WebP, 5 Mo au plus (taille configurable), type réel vérifié.
+    - Dates en UTC, affichées en Africa/Douala.
 servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
   - name: incidents
-    description: À compléter (préfixe /api/incidents)
-paths: {}
+    description: Signalement et suivi des incidents (E12, E13, B09)
+  - name: indicateurs
+    description: Indicateurs de maintenance pour le tableau de bord (A04)
+security:
+  - keycloak: []
+
+paths:
+  /api/incidents:
+    post:
+      tags: [incidents]
+      operationId: signalerIncident
+      summary: Signaler un incident (E13)
+      description: |
+        Réservé au locataire à bail actif (RG-13). Le bail et le bailleur sont lus dans bail-service ;
+        le client ne les envoie pas. Publie `panne.signalee`.
+      x-exigences: [EF-44, EF-47, RG-13]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [type, description]
+              properties:
+                type: { $ref: '#/components/schemas/TypeIncident' }
+                description: { type: string, minLength: 5, maxLength: 1000 }
+                photo:
+                  type: string
+                  format: binary
+                  description: Facultative ; JPEG, PNG ou WebP, 5 Mo au plus
+      responses:
+        '201':
+          description: Incident reçu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403':
+          description: Aucun bail actif (RG-13) ou rôle insuffisant
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '503':
+          description: bail-service indisponible ; réessayer plus tard
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/incidents/miens:
+    get:
+      tags: [incidents]
+      operationId: listerMesIncidents
+      summary: Incidents signalés par le locataire connecté (E12), plus récents d'abord
+      x-exigences: [EF-45, EF-46]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      responses:
+        '200':
+          description: Liste, éventuellement vide
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Incident' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/incidents/recus:
+    get:
+      tags: [incidents]
+      operationId: listerIncidentsRecus
+      summary: Incidents des locataires du bailleur connecté (B09), plus récents d'abord
+      x-exigences: [EF-45, EF-47]
+      x-roles: [BAILLEUR]
+      parameters:
+        - name: statut
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/StatutIncident' }
+      responses:
+        '200':
+          description: Liste, éventuellement vide
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Incident' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/incidents/{incidentId}:
+    get:
+      tags: [incidents]
+      operationId: lireIncident
+      summary: Détail d'un incident (locataire auteur ou bailleur concerné)
+      x-exigences: [EF-45]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      responses:
+        '200':
+          description: Incident
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/incidents/{incidentId}/photo:
+    get:
+      tags: [incidents]
+      operationId: lirePhotoIncident
+      summary: Photo de l'incident (locataire auteur ou bailleur concerné)
+      x-exigences: [EF-44]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      responses:
+        '200':
+          description: Image
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/incidents/{incidentId}/planification:
+    post:
+      tags: [incidents]
+      operationId: planifierIntervention
+      summary: Répondre et planifier l'intervention (B09) — RECU ou ROUVERT → PLANIFIE
+      description: La réponse (par exemple « intervention prévue demain ») est visible du locataire. Publie `incident.statut-change`.
+      x-exigences: [EF-45, EF-47, RG-13]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Planification' }
+      responses:
+        '200':
+          description: Intervention planifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/incidents/{incidentId}/resolution:
+    post:
+      tags: [incidents]
+      operationId: marquerResolu
+      summary: Marquer l'incident résolu (B09) — PLANIFIE → RESOLU
+      description: Publie `incident.statut-change` ; le locataire doit ensuite confirmer ou rouvrir.
+      x-exigences: [EF-45, EF-47, RG-13]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Resolution' }
+      responses:
+        '200':
+          description: Incident résolu, en attente de confirmation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/incidents/{incidentId}/confirmation:
+    post:
+      tags: [incidents]
+      operationId: confirmerResolution
+      summary: Confirmer la résolution (E12) — RESOLU → CONFIRME, délai de traitement mesuré
+      x-exigences: [EF-46, EF-47, RG-13]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      responses:
+        '200':
+          description: Incident clos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/incidents/{incidentId}/reouverture:
+    post:
+      tags: [incidents]
+      operationId: rouvrirIncident
+      summary: Rouvrir un incident non résolu (E12) — RESOLU → ROUVERT
+      x-exigences: [EF-48, EF-47]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      parameters:
+        - $ref: '#/components/parameters/IncidentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Reouverture' }
+      responses:
+        '200':
+          description: Incident rouvert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incident' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/incidents/indicateurs:
+    get:
+      tags: [indicateurs]
+      operationId: lireIndicateursIncidents
+      summary: Incidents ouverts et délai moyen de résolution (A04)
+      x-exigences: [EF-59]
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Indicateurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndicateursIncidents' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
 components:
   securitySchemes:
     keycloak:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  parameters:
+    IncidentId:
+      name: incidentId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    DonneesInvalides:
+      description: Données invalides ; la propriété `champs` donne le message de chaque champ
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    NonAuthentifie:
+      description: Jeton absent ou expiré
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Rôle insuffisant ou incident d'un autre utilisateur
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Incident introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    TransitionInterdite:
+      description: Action impossible dans l'état courant (TransitionInterditeException)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
   schemas:
     Probleme:
       type: object
-      description: Erreur au format ProblemDetail (RFC 9457)
+      description: Erreur au format ProblemDetail (RFC 9457), message en français
       properties:
         type: { type: string }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-security:
-  - keycloak: []
+        champs:
+          type: object
+          additionalProperties: { type: string }
+
+    TypeIncident:
+      type: string
+      description: PLOMBERIE « Plomberie ou fuite », ELECTRICITE « Électricité », SECURITE « Sécurité », AUTRE « Autre »
+      enum: [PLOMBERIE, ELECTRICITE, SECURITE, AUTRE]
+
+    StatutIncident:
+      type: string
+      description: |
+        RECU « Reçu », PLANIFIE « Intervention planifiée », RESOLU « Résolu », CONFIRME « Résolution confirmée »,
+        ROUVERT « Rouvert »
+      enum: [RECU, PLANIFIE, RESOLU, CONFIRME, ROUVERT]
+
+    Planification:
+      type: object
+      required: [reponse]
+      properties:
+        reponse:
+          type: string
+          minLength: 2
+          maxLength: 500
+          description: Réponse du bailleur visible dans le suivi (EF-45)
+        dateIntervention:
+          type: string
+          format: date-time
+          description: Date prévue de l'intervention, facultative
+
+    Resolution:
+      type: object
+      properties:
+        reponse: { type: string, maxLength: 500 }
+
+    Reouverture:
+      type: object
+      required: [motif]
+      properties:
+        motif: { type: string, minLength: 2, maxLength: 500 }
+
+    Historique:
+      type: object
+      required: [statut, date]
+      properties:
+        statut: { $ref: '#/components/schemas/StatutIncident' }
+        date: { type: string, format: date-time }
+        commentaire: { type: string }
+
+    Incident:
+      type: object
+      required: [id, bailId, logementId, type, description, statut, avecPhoto, dateSignalement, historique]
+      properties:
+        id: { type: string }
+        bailId: { type: string, format: uuid }
+        logementId: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TypeIncident' }
+        description: { type: string }
+        statut: { $ref: '#/components/schemas/StatutIncident' }
+        avecPhoto: { type: boolean }
+        reponseBailleur: { type: string, description: Dernière réponse du bailleur }
+        dateIntervention: { type: string, format: date-time }
+        dateSignalement: { type: string, format: date-time }
+        dateResolution: { type: string, format: date-time }
+        dateConfirmation: { type: string, format: date-time }
+        delaiTraitementMinutes:
+          type: integer
+          format: int64
+          description: Signalement → confirmation du locataire (EF-46) ; absent tant que l'incident n'est pas clos
+        historique:
+          type: array
+          items: { $ref: '#/components/schemas/Historique' }
+
+    IndicateursIncidents:
+      type: object
+      required: [incidentsOuverts]
+      properties:
+        incidentsOuverts: { type: integer, format: int64, description: Incidents non confirmés }
+        delaiMoyenResolutionMinutes:
+          type: integer
+          format: int64
+          description: Moyenne des délais des incidents clos ; absent si aucun

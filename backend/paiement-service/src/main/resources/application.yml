@@ -38,6 +38,27 @@ spring:
 logecampus:
   securite:
     chemins-publics: /api/paiements/callback/**
+  paiement:
+    # Valeurs paramétrables (cahier des charges : EF-02, RG-11, RG-12).
+    montant-inscription-fcfa: ${MONTANT_INSCRIPTION_FCFA:500}
+    delai-grace-jours: ${DELAI_GRACE_JOURS:5}
+    delai-restitution-jours: ${DELAI_RESTITUTION_JOURS:30}
+    fuseau: Africa/Douala
+    relances-cron: ${RELANCES_CRON:0 0 8 * * *}
+  momo:
+    url: ${MOMO_URL:http://localhost:8090}
+    # Secret partagé avec le simulateur ; valeur de développement seulement, fournie par l'environnement ailleurs.
+    secret: ${MOMO_SECRET:secret-de-dev-a-changer}
+    url-rappel: ${MOMO_URL_RAPPEL:http://localhost:8085/api/paiements/callback}
+  services:
+    # Vide : découverte par Consul. Renseigner une URL pour viser un service précis (TEST).
+    logement: ${LOGEMENT_URL:}
+    utilisateur: ${UTILISATEUR_URL:}
+  service:
+    # Client confidentiel Keycloak du service (appels /interne/**, RG-10) ; vide en DEV : jeton de l'utilisateur relayé.
+    client-id: ${SERVICE_CLIENT_ID:}
+    client-secret: ${SERVICE_CLIENT_SECRET:}
+    url-jeton: ${KEYCLOAK_TOKEN_URL:http://localhost:8180/realms/logecampus/protocol/openid-connect/token}
 
 springdoc:
   api-docs:

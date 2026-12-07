@@ -16,3 +16,11 @@ Le résultat dépend de la fin du numéro payeur :
 | `99` | Échec |
 | `98` | Aucun rappel (pour tester les délais et le rapprochement) |
 | autre | Confirmé |
+
+Opérateurs acceptés : `mtn` et `orange` (tout autre chemin répond `404`).
+
+| Appel | Rôle |
+| --- | --- |
+| `GET /{mtn|orange}/operations?du=AAAA-MM-JJ&au=AAAA-MM-JJ` | Relevé des opérations terminées (UTC), lu par le rapprochement de paiement-service (`GET /api/soldes/collecte/rapprochement`) |
+
+Le relevé est en mémoire : il est vidé au redémarrage du simulateur.

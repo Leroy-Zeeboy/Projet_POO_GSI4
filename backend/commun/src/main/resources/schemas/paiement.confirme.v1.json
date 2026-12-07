@@ -64,6 +64,10 @@
         },
         "bailId": {
           "type": "string"
+        },
+        "quittanceNumero": {
+          "type": "string",
+          "description": "Facultatif : numéro du reçu ou de la quittance"
         }
       },
       "additionalProperties": true

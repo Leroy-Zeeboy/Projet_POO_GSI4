@@ -1,23 +1,426 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — cite-service
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    Sessions, candidatures, classement, attribution, états des lieux de cité.
-    Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+    Sessions, candidatures, classement, attribution, états des lieux de cité (EF-49 à EF-55, RG-14).
+    Écrans : G01 à G03 (gestionnaire de cité, web) et E14 (étudiant inscrit, mobile).
+    Toute modification passe par une Pull Request relue par Gildas.
+
+    Règles :
+    - Les critères (pondérations) sont publiés à la création de la session, donc avant son ouverture (RG-14),
+      et ne changent plus : le classement est reproductible (critère d'acceptation 9).
+    - Le rang affiché à l'étudiant est indicatif et non contractuel (RG-14).
+    - Montants en FCFA entiers. Dates en UTC (ISO 8601).
+    - Aucun téléphone ni numéro Mobile Money dans ce service (RG-02).
+    - Transition interdite par l'état courant ou règle métier non respectée : 409 (ProblemDetail).
 servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
-  - name: cite
-    description: À compléter (préfixe /api/cite)
-paths: {}
+  - name: sessions
+    description: G01 — session de candidatures et critères publiés (EF-49)
+  - name: classement
+    description: G02 — classement, validation de la liste, attribution, liste d'attente (EF-52, 53, 55)
+  - name: candidatures
+    description: E14 — candidature de l'étudiant, statut et rang indicatif (EF-50, 51)
+  - name: etats-des-lieux
+    description: G03 — états des lieux d'entrée et de sortie, restitution de la caution (EF-54)
+paths:
+  /api/cite/sessions:
+    get:
+      tags: [sessions]
+      summary: Lister les sessions (gestionnaire, étudiant inscrit)
+      responses:
+        '200':
+          description: Sessions, la plus récente d'abord
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Session' } }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [sessions]
+      summary: Créer une session fermée avec ses critères publiés (gestionnaire)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreationSession' }
+      responses:
+        '201':
+          description: Session créée à l'état FERMEE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/cite/sessions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [sessions]
+      summary: Détail d'une session (gestionnaire, étudiant inscrit)
+      responses:
+        '200':
+          description: Session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /api/cite/sessions/{id}/ouverture:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [sessions]
+      summary: Ouvrir la session aux candidatures (FERMEE → OUVERTE)
+      responses:
+        '200':
+          description: Session ouverte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/sessions/{id}/cloture:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [sessions]
+      summary: Clôturer la session (OUVERTE → CLOTUREE) ; les candidatures déposées passent EN_ETUDE
+      responses:
+        '200':
+          description: Session clôturée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/sessions/{id}/classement:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [classement]
+      summary: Classement par score pondéré (provisoire avant validation, figé après)
+      description: |
+        Tri : score décroissant, puis date de dépôt croissante, puis identifiant de candidature.
+        Score = Σ pondération × note sur 100 (inscription active 0/100 ; éloignement plafonné ;
+        situation sociale 0/50/100).
+      responses:
+        '200':
+          description: Lignes du classement, rang 1 en tête
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LigneClassement' } }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/cite/sessions/{id}/classement/validation:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [classement]
+      summary: Valider la liste (CLOTUREE → LISTE_VALIDEE)
+      description: Fige les rangs ; au-delà du nombre de chambres, les candidatures passent en LISTE_ATTENTE.
+      responses:
+        '200':
+          description: Classement figé
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LigneClassement' } }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/sessions/{id}/liste-attente:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [classement]
+      summary: Liste d'attente par rang (EF-55)
+      responses:
+        '200':
+          description: Candidatures en liste d'attente
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Candidature' } }
+  /api/cite/sessions/{id}/etats-des-lieux:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [etats-des-lieux]
+      summary: Chambres acceptées de la session avec leurs états des lieux (G03)
+      responses:
+        '200':
+          description: Chambres remises
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ChambreRemise' } }
+  /api/cite/sessions/{sessionId}/candidatures:
+    parameters:
+      - { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [candidatures]
+      summary: Créer sa candidature (étudiant inscrit, session ouverte) — état A_COMPLETER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreationCandidature' }
+      responses:
+        '201':
+          description: Candidature à compléter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '409':
+          description: Session non ouverte ou candidature déjà existante pour cette session
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+  /api/cite/candidatures/moi:
+    get:
+      tags: [candidatures]
+      summary: Mes candidatures, avec statut et rang indicatif (EF-51)
+      responses:
+        '200':
+          description: Candidatures de l'étudiant connecté
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Candidature' } }
+  /api/cite/candidatures/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [candidatures]
+      summary: Détail d'une candidature (gestionnaire, ou l'étudiant propriétaire)
+      responses:
+        '200':
+          description: Candidature
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /api/cite/candidatures/{id}/pieces:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [candidatures]
+      summary: Ajouter une pièce justificative (JPEG, PNG, WebP ou PDF ; 5 Mo par défaut)
+      description: Type réel contrôlé sur les premiers octets ; stockage dans un bucket privé.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier]
+              properties:
+                fichier: { type: string, format: binary }
+      responses:
+        '200':
+          description: Candidature avec la pièce ajoutée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/candidatures/{id}/depot:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [candidatures]
+      summary: Déposer la candidature (A_COMPLETER → DEPOSEE) ; au moins une pièce
+      responses:
+        '200':
+          description: Candidature déposée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/candidatures/{id}/attribution:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [classement]
+      summary: Attribuer une chambre (gestionnaire, liste validée) — publie candidature.attribuee
+      description: |
+        Possible pour une candidature EN_ETUDE retenue ou en LISTE_ATTENTE, dans la limite des chambres
+        disponibles ; une chambre n'est attribuée qu'à une candidature à la fois. Fixe la date limite
+        d'acceptation (délai paramétrable, 72 h par défaut).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Attribution' }
+      responses:
+        '200':
+          description: Candidature ATTRIBUEE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/candidatures/{id}/rejet:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [classement]
+      summary: Rejeter une candidature avec motif (gestionnaire)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Candidature REJETEE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/candidatures/{id}/acceptation:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [candidatures]
+      summary: Accepter la chambre attribuée avant la date limite (étudiant)
+      responses:
+        '200':
+          description: Acceptation horodatée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/candidatures/{id}/desistement:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [candidatures]
+      summary: Se désister (étudiant) ; une chambre libérée passe au premier de la liste d'attente (EF-55)
+      description: Refusé une fois l'état des lieux d'entrée ouvert (les clés ont été remises).
+      responses:
+        '200':
+          description: Candidature DESISTEE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidature' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/candidatures/{candidatureId}/etats-des-lieux:
+    parameters:
+      - { name: candidatureId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [etats-des-lieux]
+      summary: Ouvrir l'état des lieux d'entrée (chambre acceptée) ou de sortie (entrée signée)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [ENTREE, SORTIE] }
+      responses:
+        '201':
+          description: État des lieux A_FAIRE avec la checklist paramétrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EtatDesLieux' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/etats-des-lieux/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [etats-des-lieux]
+      summary: Détail d'un état des lieux
+      responses:
+        '200':
+          description: État des lieux
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EtatDesLieux' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /api/cite/etats-des-lieux/{id}/elements:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [etats-des-lieux]
+      summary: Renseigner des éléments de la checklist (retenue prise en compte à la sortie seulement)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [elements]
+              properties:
+                elements:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [code, etat]
+                    properties:
+                      code: { type: string }
+                      etat: { $ref: '#/components/schemas/EtatElement' }
+                      commentaire: { type: string, maxLength: 500 }
+                      retenueFcfa: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: État des lieux mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EtatDesLieux' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/etats-des-lieux/{id}/photos:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [etats-des-lieux]
+      summary: Ajouter une photo (images seulement, 6 au plus, 5 Mo par défaut)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier]
+              properties:
+                fichier: { type: string, format: binary }
+      responses:
+        '200':
+          description: État des lieux avec la photo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EtatDesLieux' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/cite/etats-des-lieux/{id}/signature:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [etats-des-lieux]
+      summary: Signer (horodaté) ; à la sortie, calcule la caution restituée (EF-54)
+      description: |
+        Caution restituée = caution de la session − retenues des éléments DEGRADE à la sortie
+        qui ne l'étaient pas à l'entrée ; l'usure normale n'est jamais retenue ; jamais négative.
+      responses:
+        '200':
+          description: État des lieux SIGNE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EtatDesLieux' }
+        '409': { $ref: '#/components/responses/Conflit' }
 components:
   securitySchemes:
     keycloak:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Invalide:
+      description: Données invalides
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Rôle insuffisant ou ressource d'un autre étudiant
+    Introuvable:
+      description: Ressource introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Conflit:
+      description: Transition interdite ou règle de la cité non respectée
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
   schemas:
     Probleme:
       type: object
@@ -27,5 +430,133 @@ components:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
+    EtatSession:
+      type: string
+      enum: [FERMEE, OUVERTE, CLOTUREE, LISTE_VALIDEE]
+    EtatCandidature:
+      type: string
+      description: À compléter, déposée, en étude, attribuée ; branches rejetée, liste d'attente, désistée.
+      enum: [A_COMPLETER, DEPOSEE, EN_ETUDE, ATTRIBUEE, REJETEE, LISTE_ATTENTE, DESISTEE]
+    NiveauEtude:
+      type: string
+      enum: [LICENCE_1, LICENCE_2, LICENCE_3, MASTER, DOCTORAT]
+    SituationSociale:
+      type: string
+      description: Note sur 100 — aucune difficulté 0, difficulté modérée 50, grande difficulté 100.
+      enum: [AUCUNE_DIFFICULTE, DIFFICULTE_MODEREE, GRANDE_DIFFICULTE]
+    EtatElement:
+      type: string
+      enum: [BON, USAGE_NORMAL, DEGRADE]
+    CreationSession:
+      type: object
+      required: [residence, anneeAcademique, chambresDisponibles, cautionFcfa]
+      properties:
+        residence: { type: string, maxLength: 150 }
+        anneeAcademique: { type: string, pattern: '^\d{4}-\d{4}$', example: '2026-2027' }
+        chambresDisponibles: { type: integer, minimum: 1 }
+        cautionFcfa: { type: integer, format: int64, minimum: 0 }
+    Criteres:
+      type: object
+      description: Critères publiés (RG-14) — inscription active, éloignement, situation sociale.
+      properties:
+        poidsInscriptionActive: { type: integer }
+        poidsEloignement: { type: integer }
+        poidsSituationSociale: { type: integer }
+        plafondEloignementKm: { type: integer }
+        publiesLe: { type: string, format: date-time }
+    Session:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        residence: { type: string }
+        anneeAcademique: { type: string }
+        chambresDisponibles: { type: integer }
+        cautionFcfa: { type: integer, format: int64 }
+        etat: { $ref: '#/components/schemas/EtatSession' }
+        criteres: { $ref: '#/components/schemas/Criteres' }
+        ouverteLe: { type: string, format: date-time, nullable: true }
+        clotureeLe: { type: string, format: date-time, nullable: true }
+        listeValideeLe: { type: string, format: date-time, nullable: true }
+    CreationCandidature:
+      type: object
+      required: [matricule, niveau, inscriptionActive, eloignementKm, situationSociale]
+      properties:
+        matricule: { type: string, maxLength: 30 }
+        niveau: { $ref: '#/components/schemas/NiveauEtude' }
+        inscriptionActive: { type: boolean }
+        eloignementKm: { type: integer, minimum: 0, maximum: 5000 }
+        situationSociale: { $ref: '#/components/schemas/SituationSociale' }
+    Candidature:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+        matricule: { type: string }
+        niveau: { $ref: '#/components/schemas/NiveauEtude' }
+        inscriptionActive: { type: boolean }
+        eloignementKm: { type: integer }
+        situationSociale: { $ref: '#/components/schemas/SituationSociale' }
+        nombrePieces: { type: integer }
+        etat: { $ref: '#/components/schemas/EtatCandidature' }
+        deposeeLe: { type: string, format: date-time, nullable: true }
+        rangIndicatif:
+          type: integer
+          nullable: true
+          description: Indicatif et non contractuel (RG-14) ; vide si la candidature n'est pas classée.
+        nombreCandidats: { type: integer, nullable: true }
+        chambre: { type: string, nullable: true }
+        dateLimiteAcceptation: { type: string, format: date-time, nullable: true }
+        accepteeLe: { type: string, format: date-time, nullable: true }
+        motifRejet: { type: string, nullable: true }
+    LigneClassement:
+      type: object
+      properties:
+        rang: { type: integer }
+        score: { type: integer }
+        retenue: { type: boolean, description: Rang inférieur ou égal au nombre de chambres }
+        candidatureId: { type: string, format: uuid }
+        matricule: { type: string }
+        niveau: { $ref: '#/components/schemas/NiveauEtude' }
+        inscriptionActive: { type: boolean }
+        eloignementKm: { type: integer }
+        situationSociale: { $ref: '#/components/schemas/SituationSociale' }
+        etat: { $ref: '#/components/schemas/EtatCandidature' }
+        chambre: { type: string, nullable: true }
+        dateLimiteAcceptation: { type: string, format: date-time, nullable: true }
+        accepteeLe: { type: string, format: date-time, nullable: true }
+    Attribution:
+      type: object
+      required: [chambre]
+      properties:
+        chambre: { type: string, maxLength: 30, example: B-104 }
+    ElementEtatDesLieux:
+      type: object
+      properties:
+        code: { type: string }
+        libelle: { type: string }
+        etat: { allOf: [{ $ref: '#/components/schemas/EtatElement' }], nullable: true }
+        commentaire: { type: string, nullable: true }
+        retenueFcfa: { type: integer, format: int64 }
+    EtatDesLieux:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        candidatureId: { type: string, format: uuid }
+        type: { type: string, enum: [ENTREE, SORTIE] }
+        statut: { type: string, enum: [A_FAIRE, SIGNE] }
+        elements: { type: array, items: { $ref: '#/components/schemas/ElementEtatDesLieux' } }
+        nombrePhotos: { type: integer }
+        signeLe: { type: string, format: date-time, nullable: true }
+        cautionRestitueeFcfa: { type: integer, format: int64, nullable: true }
+    ChambreRemise:
+      type: object
+      properties:
+        candidatureId: { type: string, format: uuid }
+        matricule: { type: string }
+        chambre: { type: string }
+        accepteeLe: { type: string, format: date-time }
+        cautionFcfa: { type: integer, format: int64 }
+        entree: { allOf: [{ $ref: '#/components/schemas/EtatDesLieux' }], nullable: true }
+        sortie: { allOf: [{ $ref: '#/components/schemas/EtatDesLieux' }], nullable: true }
 security:
   - keycloak: []

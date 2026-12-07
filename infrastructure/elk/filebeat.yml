@@ -1,0 +1,27 @@
+# Journaux des conteneurs LogeCampus vers Elasticsearch (index logecampus-journaux-*), lus dans Kibana.
+# Les services ne journalisent jamais de numéro complet, de pièce d'identité ni de jeton (AGENTS.md, section 10).
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      templates:
+        - condition:
+            contains:
+              docker.container.labels.com_docker_compose_project: logecampus
+          config:
+            - type: container
+              paths:
+                - /var/lib/docker/containers/${data.docker.container.id}/*.log
+
+processors:
+  - add_docker_metadata: ~
+  - drop_fields:
+      fields: ["agent", "ecs", "input", "log.offset"]
+      ignore_missing: true
+
+setup.ilm.enabled: false
+setup.template.name: logecampus-journaux
+setup.template.pattern: logecampus-journaux-*
+
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+  index: "logecampus-journaux-%{+yyyy.MM.dd}"

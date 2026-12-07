@@ -46,6 +46,9 @@
         },
         "motif": {
           "type": "string"
+        },
+        "etudiantId": {
+          "type": "string"
         }
       },
       "additionalProperties": true

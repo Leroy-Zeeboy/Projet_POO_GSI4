@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — paiement-service
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Paiements, quittances, grand livre, soldes virtuels, retraits, échéancier des loyers.
     Toute modification passe par une Pull Request relue par Gildas.
@@ -403,6 +403,58 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PageTransactions' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/soldes/collecte/rapprochement:
+    get:
+      tags: [soldes]
+      operationId: rapprocherCollecte
+      summary: Rapprochement du grand livre avec le relevé des opérateurs
+      description: |
+        Compare les écritures de collecte (référence opérateur) aux opérations confirmées chez MTN et Orange
+        sur la période. Chaque rapprochement est tracé dans le journal d'audit.
+      x-exigences: [EF-57, RG-09]
+      x-roles: [ADMIN]
+      parameters:
+        - { name: du, in: query, required: true, schema: { type: string, format: date } }
+        - { name: au, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Résultat du rapprochement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rapprochement' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '502':
+          description: Relevé de l'opérateur indisponible
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/soldes/collecte/audit:
+    get:
+      tags: [soldes]
+      operationId: lireJournalAudit
+      summary: Journal d'audit des paiements et retraits
+      description: Insertions seulement ; aucun numéro de téléphone complet.
+      x-exigences: [EF-60]
+      x-roles: [ADMIN]
+      parameters:
+        - name: action
+          in: query
+          description: Par exemple PAIEMENT_CONFIRME, PAIEMENT_ECHEC, RETRAIT_DEMANDE, RETRAIT_CONFIRME, RETRAIT_REFUSE
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Page d'entrées du journal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageAudit' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
 
@@ -921,3 +973,44 @@ components:
             elements:
               type: array
               items: { $ref: '#/components/schemas/Retrait' }
+
+    Rapprochement:
+      type: object
+      required: [du, au, concordantes, ecarts]
+      properties:
+        du: { type: string, format: date }
+        au: { type: string, format: date }
+        concordantes: { type: integer }
+        ecarts:
+          type: array
+          items:
+            type: object
+            required: [type, referenceOperateur]
+            properties:
+              type: { type: string, enum: [ABSENTE_DU_GRAND_LIVRE, ABSENTE_CHEZ_OPERATEUR, MONTANT_DIFFERENT] }
+              referenceOperateur: { type: string }
+              referenceClient: { type: string, nullable: true }
+              montantGrandLivreFcfa: { type: integer, format: int64, nullable: true }
+              montantOperateurFcfa: { type: integer, format: int64, nullable: true }
+
+    EntreeAudit:
+      type: object
+      required: [id, action, acteur, le]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string }
+        acteur: { type: string, description: Identifiant de l'utilisateur, ou « systeme » }
+        cibleId: { type: string, format: uuid, nullable: true }
+        montantFcfa: { type: integer, format: int64, nullable: true }
+        details: { type: string, nullable: true }
+        le: { type: string, format: date-time }
+
+    PageAudit:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/EntreeAudit' }

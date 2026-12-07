@@ -47,6 +47,15 @@
             "SECURITE",
             "AUTRE"
           ]
+        },
+        "bailleurId": {
+          "type": "string"
+        },
+        "etudiantId": {
+          "type": "string"
+        },
+        "logementId": {
+          "type": "string"
         }
       },
       "additionalProperties": true

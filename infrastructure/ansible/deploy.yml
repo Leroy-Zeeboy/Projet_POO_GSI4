@@ -11,19 +11,35 @@
         state: directory
         mode: "0750"
 
-    - name: Copier les fichiers Docker Compose
+    - name: Créer les sous-dossiers du socle
+      ansible.builtin.file:
+        path: "{{ dossier }}/{{ item }}"
+        state: directory
+        mode: "0750"
+      loop: [postgres, kafka, keycloak]
+
+    - name: Copier Docker Compose et les fichiers du socle
       ansible.builtin.copy:
         src: "../{{ item }}"
         dest: "{{ dossier }}/{{ item }}"
         mode: "0640"
       loop:
         - docker-compose.prod.yml
+        - postgres/init-bases.sql
+        - kafka/create-topics.sh
+        - keycloak/realm-logecampus.json
 
     - name: Vérifier la présence du fichier .env (jamais versionné)
       ansible.builtin.stat:
         path: "{{ dossier }}/.env"
       register: fichier_env
       failed_when: not fichier_env.stat.exists
+
+    - name: Valider la configuration avant de toucher aux conteneurs
+      ansible.builtin.command:
+        cmd: docker compose -f docker-compose.prod.yml config -q
+        chdir: "{{ dossier }}"
+      changed_when: false
 
     - name: Tirer les images et redémarrer
       ansible.builtin.command:

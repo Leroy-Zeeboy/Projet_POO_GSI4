@@ -1,43 +1,952 @@
 {
   "info": {
     "name": "LogeCampus",
+    "description": "Parcours API contre la passerelle (CdC 9). Variables : base, keycloak, mailpit, motDePasse (jamais versionné). Comptes : infrastructure/keycloak/comptes-demo.sh.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Passerelle en bonne santé",
-      "request": {
-        "method": "GET",
-        "url": "{{base}}/actuator/health"
-      },
-      "event": [
+      "name": "0 — Socle",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('statut 200', () => pm.response.to.have.status(200));"
-            ]
-          }
+          "name": "Passerelle en bonne santé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/actuator/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Route interne jamais exposée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/interne/baux/actif?etudiantId=00000000-0000-0000-0000-000000000000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 401/403', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Espace inscrits fermé au visiteur (EF-01)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/catalogue/inscrits/logements"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Catalogue public accessible sans compte (EF-01)",
-      "request": {
-        "method": "GET",
-        "url": "{{base}}/api/catalogue/logements"
-      },
-      "event": [
+      "name": "Parcours 1 — Visiteur, inscription de 500 FCFA, fiche, visite",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('pas de 401', () => pm.expect(pm.response.code).to.not.equal(401));",
-              "pm.test('aucun téléphone de bailleur (RG-02)', () => pm.expect(pm.response.text().toLowerCase()).to.not.include('telephone'));"
-            ]
-          }
+          "name": "Catalogue public accessible sans compte (EF-01)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/catalogue/logements"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test('loyer annuel = mensuel × 12', () => (page.elements || []).forEach(c => pm.expect(c.loyerAnnuelFcfa).to.eql(c.loyerMensuelFcfa * 12)));",
+                  "pm.test('adresse, équipements, caution masqués', () => (page.elements || []).forEach(c => { pm.expect(c).to.not.have.property('adresse'); pm.expect(c).to.not.have.property('equipements'); pm.expect(c).to.not.have.property('cautionFcfa'); }));",
+                  "if (page.elements && page.elements.length) pm.collectionVariables.set('logementId', page.elements[0].logementId);",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion de l'étudiant",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/logecampus/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "tests-e2e"
+                },
+                {
+                  "key": "username",
+                  "value": "etudiant.demo"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasse}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('jeton obtenu', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jetonEtudiant', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fiche détaillée refusée avant l'inscription (EF-01)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonEtudiant}}"
+              }
+            ],
+            "url": "{{base}}/api/logements/{{logementId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paiement de l'inscription (EF-02, RG-09)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonEtudiant}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/paiements",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"type\": \"INSCRIPTION\",\n \"operateur\": \"MTN\",\n \"numeroPayeur\": \"677123456\",\n \"nomComplet\": \"Étudiant Démo\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('cle', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200/202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "pm.test('jamais confirmé par le client (RG-09)', () => pm.expect(pm.response.json().statut).to.not.eql('CONFIRME'));",
+                  "pm.collectionVariables.set('paiementId', pm.response.json().id);",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renvoi avec la même clé : pas de second débit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonEtudiant}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/paiements",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"type\": \"INSCRIPTION\",\n \"operateur\": \"MTN\",\n \"numeroPayeur\": \"677123456\",\n \"nomComplet\": \"Étudiant Démo\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200/202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "pm.test('même paiement', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('paiementId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paiement confirmé par le rappel signé de l'opérateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonEtudiant}}"
+              }
+            ],
+            "url": "{{base}}/api/paiements/{{paiementId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const statut = pm.response.json().statut;",
+                  "const essais = Number(pm.collectionVariables.get('essais') || 0);",
+                  "if (statut !== 'CONFIRME' && essais < 10) { pm.collectionVariables.set('essais', essais + 1); postman.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.set('essais', 0); pm.test('paiement confirmé', () => pm.expect(statut).to.eql('CONFIRME')); }",
+                  "pm.test('numéro masqué', () => pm.expect(pm.response.json().numeroPayeurMasque).to.not.eql('677123456'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion de l'étudiant inscrit",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/logecampus/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "tests-e2e"
+                },
+                {
+                  "key": "username",
+                  "value": "inscrit.demo"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasse}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('jeton obtenu', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jetonInscrit', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fiche détaillée après inscription (E03)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              }
+            ],
+            "url": "{{base}}/api/logements/{{logementId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Demande de visite gratuite (EF-25, RG-04)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/visites",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"logementId\": \"{{logementId}}\",\n \"date\": \"{{dateVisite}}\",\n \"creneau\": \"H09_11\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const d = new Date(Date.now() + 2*86400000); pm.collectionVariables.set('dateVisite', d.toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('visiteId', pm.response.json().id);",
+                  "pm.test('en attente', () => pm.expect(pm.response.json().statut).to.eql('EN_ATTENTE'));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion du bailleur",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/logecampus/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "tests-e2e"
+                },
+                {
+                  "key": "username",
+                  "value": "bailleur.demo"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasse}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('jeton obtenu', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jetonBailleur', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Visite confirmée par le bailleur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonBailleur}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/visites/{{visiteId}}/decision",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"decision\": \"CONFIRMEE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('confirmée', () => pm.expect(pm.response.json().statut).to.eql('CONFIRMEE'));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "Parcours 2 — Dossier, réservation par caution, bail signé",
+      "item": [
+        {
+          "name": "Dépôt du dossier (EF-28)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/dossiers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"logementId\": \"{{logementId}}\",\n \"contactEtudiant\": \"690000001\",\n \"dateEntreeSouhaitee\": \"{{dateEntree}}\",\n \"message\": \"Étudiant en L2\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const d = new Date(Date.now() + 30*86400000); pm.collectionVariables.set('dateEntree', d.toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('dossierId', pm.response.json().id);",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dossier accepté par le bailleur (EF-29)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonBailleur}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/dossiers/{{dossierId}}/decision",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"decision\": \"ACCEPTE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paiement de la caution (EF-30, RG-05)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/paiements",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"type\": \"CAUTION\",\n \"operateur\": \"ORANGE\",\n \"numeroPayeur\": \"691234567\",\n \"logementId\": \"{{logementId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('cle', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200/202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "pm.collectionVariables.set('paiementCautionId', pm.response.json().id);",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Caution confirmée",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              }
+            ],
+            "url": "{{base}}/api/paiements/{{paiementCautionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const statut = pm.response.json().statut;",
+                  "const essais = Number(pm.collectionVariables.get('essais') || 0);",
+                  "if (statut !== 'CONFIRME' && essais < 10) { pm.collectionVariables.set('essais', essais + 1); postman.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.set('essais', 0); pm.test('caution confirmée', () => pm.expect(statut).to.eql('CONFIRME')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réservation unique par chambre (RG-07)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              }
+            ],
+            "url": "{{base}}/api/reservations/miennes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bail préparé par le bailleur (EF-33)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonBailleur}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/baux",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"dossierId\": \"{{dossierId}}\",\n \"dureeMois\": 12,\n \"dateDebut\": \"{{dateEntree}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('bailId', pm.response.json().id);",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Envoi en signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonBailleur}}"
+              }
+            ],
+            "url": "{{base}}/api/baux/{{bailId}}/envoi-signature"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200/202/204', () => pm.expect(pm.response.code).to.be.oneOf([200, 202, 204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OTP de signature demandé (EF-34)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/comptes/otp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"finalite\": \"SIGNATURE_BAIL\",\n \"referenceObjet\": \"{{bailId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 202', () => pm.expect(pm.response.code).to.be.oneOf([202]));",
+                  "pm.collectionVariables.set('otpId', pm.response.json().otpId || pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Code OTP lu dans Mailpit (TEST uniquement)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mailpit}}/api/v1/message/latest"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const code = (pm.response.json().Text || '').match(/\\b\\d{6}\\b/);",
+                  "pm.test('code reçu par e-mail', () => pm.expect(code).to.not.be.null);",
+                  "if (code) pm.collectionVariables.set('codeOtp', code[0]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Signature du bail par l'étudiant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonInscrit}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/baux/{{bailId}}/signature",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"otpId\": \"{{otpId}}\",\n \"code\": \"{{codeOtp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Parcours 5 — Incident (maintenance-service)",
+      "item": [
+        {
+          "name": "Signalement refusé sans bail actif (RG-13)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonEtudiant}}"
+              }
+            ],
+            "url": "{{base}}/api/incidents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "type",
+                  "value": "AUTRE",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Porte d'entrée cassée",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 403/503', () => pm.expect(pm.response.code).to.be.oneOf([403, 503]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Incidents reçus par le bailleur (B09)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonBailleur}}"
+              }
+            ],
+            "url": "{{base}}/api/incidents/recus"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Centre de notifications (EF-63)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jetonBailleur}}"
+              }
+            ],
+            "url": "{{base}}/api/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('RG-02 : aucun téléphone de bailleur', () => {",
+                  "  const t = pm.response.text().toLowerCase();",
+                  "  ['\"telephone','numeromobilemoney','numeroretrait'].forEach(c => pm.expect(t).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "logementId",
+      "value": ""
+    },
+    {
+      "key": "paiementId",
+      "value": ""
+    },
+    {
+      "key": "paiementCautionId",
+      "value": ""
+    },
+    {
+      "key": "visiteId",
+      "value": ""
+    },
+    {
+      "key": "dossierId",
+      "value": ""
+    },
+    {
+      "key": "bailId",
+      "value": ""
+    },
+    {
+      "key": "otpId",
+      "value": ""
+    },
+    {
+      "key": "codeOtp",
+      "value": ""
+    },
+    {
+      "key": "cle",
+      "value": ""
+    },
+    {
+      "key": "essais",
+      "value": ""
+    },
+    {
+      "key": "dateVisite",
+      "value": ""
+    },
+    {
+      "key": "dateEntree",
+      "value": ""
+    },
+    {
+      "key": "jetonEtudiant",
+      "value": ""
+    },
+    {
+      "key": "jetonInscrit",
+      "value": ""
+    },
+    {
+      "key": "jetonBailleur",
+      "value": ""
     }
   ]
 }

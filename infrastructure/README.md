@@ -8,10 +8,12 @@ Propriétaire : Bertrand. Détail des environnements : [documentation/architectu
 | `docker-compose.prod.yml` | PROD sur une VM, avec Traefik |
 | `postgres/init-bases.sql` | Une base par service + Keycloak, extension PostGIS pour logement |
 | `kafka/create-topics.sh` | Topics de [documentation/evenements.md](../documentation/evenements.md) |
-| `keycloak/realm-logecampus.json` | Royaume, rôles et clients |
+| `keycloak/` | Royaume, rôles, clients (dont comptes de service) et script des comptes de démonstration |
 | `momo-simulateur/` | Faux MTN MoMo et Orange Money (module Maven) |
-| `prometheus/` | Collecte des métriques `/actuator/prometheus` |
-| `ansible/` | Déploiement PROD |
+| `prometheus/` | Collecte des métriques `/actuator/prometheus` et alertes (`alertes.yml`) |
+| `grafana/` | Source Prometheus et tableau « LogeCampus — services », provisionnés au démarrage |
+| `elk/` | Filebeat : journaux des conteneurs vers Elasticsearch, lus dans Kibana |
+| `ansible/` | Déploiement PROD (copie du Compose et du socle, validation, redémarrage) |
 
 ## Ports locaux
 
@@ -31,4 +33,6 @@ Propriétaire : Bertrand. Détail des environnements : [documentation/architectu
 | Consul | 8500 | http://localhost:8500 |
 | Elasticsearch | 9200 | — |
 | Mailpit (e-mails de test) | 1025 | http://localhost:8025 |
-| Prometheus / Grafana | 9090 / 3000 | — |
+| Prometheus / Grafana / Kibana | 9090 / 3000 / 5601 | profil `observabilite` |
+
+Installation complète, TEST et PROD : [documentation/guide-installation.md](../documentation/guide-installation.md).

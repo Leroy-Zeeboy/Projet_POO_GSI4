@@ -31,12 +31,31 @@
       {
         "name": "ADMIN",
         "description": "Administrateur de la plateforme"
+      },
+      {
+        "name": "SERVICE",
+        "description": "Compte de service : appels /interne/** entre services (jamais un utilisateur)"
+      },
+      {
+        "name": "default-roles-logecampus",
+        "description": "Rôles attribués à tout nouveau compte",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "ETUDIANT",
+            "offline_access",
+            "uma_authorization"
+          ]
+        }
+      },
+      {
+        "name": "offline_access"
+      },
+      {
+        "name": "uma_authorization"
       }
     ]
   },
-  "defaultRoles": [
-    "ETUDIANT"
-  ],
   "clients": [
     {
       "clientId": "web",
@@ -44,14 +63,19 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "http://localhost:5173/*"
+        "http://localhost:5173/*",
+        "${LOGECAMPUS_URL_WEB:http://localhost:5173}/*"
       ],
       "webOrigins": [
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "${LOGECAMPUS_URL_WEB:http://localhost:5173}"
       ],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
-      }
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true
     },
     {
       "clientId": "mobile",
@@ -64,7 +88,178 @@
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
+      },
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "bail-service",
+      "description": "Compte de service (client credentials) pour les appels /interne/**",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_BAIL:a-remplacer-hors-dev}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "logement-service",
+      "description": "Compte de service (client credentials) pour les appels /interne/**",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_LOGEMENT:a-remplacer-hors-dev}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "paiement-service",
+      "description": "Compte de service (client credentials) pour les appels /interne/**",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_PAIEMENT:a-remplacer-hors-dev}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "maintenance-service",
+      "description": "Compte de service (client credentials) pour les appels /interne/**",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_MAINTENANCE:a-remplacer-hors-dev}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "notification-service",
+      "description": "Compte de service (client credentials) pour les appels /interne/**",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_NOTIFICATION:a-remplacer-hors-dev}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "utilisateur-service",
+      "description": "Compte de service (client credentials) pour les appels /interne/**",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_UTILISATEUR:a-remplacer-hors-dev}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "cite-service",
+      "description": "Compte de service (client credentials) pour les appels /interne/**",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_CITE:a-remplacer-hors-dev}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "tests-e2e",
+      "description": "DEV et TEST uniquement (Newman, Cypress) : à supprimer en PROD",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect"
+    }
+  ],
+  "sslRequired": "external",
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "verifyEmail": false,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "passwordPolicy": "length(10) and notUsername",
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "waitIncrementSeconds": 60,
+  "defaultRole": {
+    "name": "default-roles-logecampus"
+  },
+  "users": [
+    {
+      "username": "service-account-bail-service",
+      "enabled": true,
+      "serviceAccountClientId": "bail-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-logement-service",
+      "enabled": true,
+      "serviceAccountClientId": "logement-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-paiement-service",
+      "enabled": true,
+      "serviceAccountClientId": "paiement-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-maintenance-service",
+      "enabled": true,
+      "serviceAccountClientId": "maintenance-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-notification-service",
+      "enabled": true,
+      "serviceAccountClientId": "notification-service",
+      "realmRoles": [
+        "SERVICE"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "view-users"
+        ]
       }
+    },
+    {
+      "username": "service-account-utilisateur-service",
+      "enabled": true,
+      "serviceAccountClientId": "utilisateur-service",
+      "realmRoles": [
+        "SERVICE"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users"
+        ]
+      }
+    },
+    {
+      "username": "service-account-cite-service",
+      "enabled": true,
+      "serviceAccountClientId": "cite-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
     }
   ]
 }

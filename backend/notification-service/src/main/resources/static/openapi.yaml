@@ -1,31 +1,200 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — notification-service
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    SMS, push, e-mail, préférences.
+    SMS, push, e-mail, centre de notifications et préférences.
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
+
+    Règles du contrat :
+    - EF-62 : les SMS, e-mails et push partent des événements Kafka (documentation/evenements.md),
+      jamais d'un appel HTTP. La file RabbitMQ `notifications.envoi` fait 3 tentatives puis range le message
+      dans `notifications.envoi.erreurs`.
+    - EF-63 : chaque utilisateur ne voit que ses notifications (identifiant = `sub` du jeton) et règle,
+      par type d'événement, les canaux actifs. Le centre reçoit toujours la notification.
+    - RG-02 : aucune réponse ne contient de numéro ni d'adresse ; aucune messagerie.
+    - Dates en UTC, affichées en Africa/Douala.
 servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
   - name: notifications
-    description: À compléter (préfixe /api/notifications)
-paths: {}
+    description: Centre de notifications, préférences et appareils (E16)
+security:
+  - keycloak: []
+
+paths:
+  /api/notifications:
+    get:
+      tags: [notifications]
+      operationId: listerNotifications
+      summary: Centre de notifications (100 plus récentes)
+      x-exigences: [EF-63]
+      x-roles: [AUTHENTIFIE]
+      responses:
+        '200':
+          description: Liste, éventuellement vide
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/notifications/{notificationId}/lecture:
+    post:
+      tags: [notifications]
+      operationId: marquerNotificationLue
+      summary: Marquer une notification comme lue
+      x-exigences: [EF-63]
+      x-roles: [AUTHENTIFIE]
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Notification lue }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/notifications/lecture:
+    post:
+      tags: [notifications]
+      operationId: toutMarquerLu
+      summary: Marquer toutes les notifications comme lues
+      x-exigences: [EF-63]
+      x-roles: [AUTHENTIFIE]
+      responses:
+        '204': { description: Toutes lues }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/notifications/preferences:
+    get:
+      tags: [notifications]
+      operationId: lirePreferences
+      summary: Préférences par type d'événement (tous les canaux actifs par défaut)
+      x-exigences: [EF-63]
+      x-roles: [AUTHENTIFIE]
+      responses:
+        '200':
+          description: Préférences
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+    put:
+      tags: [notifications]
+      operationId: modifierPreferences
+      summary: Modifier les préférences ; un type absent garde tous ses canaux, une liste vide les coupe
+      x-exigences: [EF-63]
+      x-roles: [AUTHENTIFIE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Preferences' }
+      responses:
+        '200':
+          description: Préférences enregistrées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/notifications/appareils:
+    post:
+      tags: [notifications]
+      operationId: enregistrerAppareil
+      summary: Enregistrer le jeton push de l'appareil mobile (Expo)
+      x-exigences: [EF-62]
+      x-roles: [AUTHENTIFIE]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jeton]
+              properties:
+                jeton: { type: string, maxLength: 512 }
+      responses:
+        '204': { description: Appareil enregistré }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
 components:
   securitySchemes:
     keycloak:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  responses:
+    DonneesInvalides:
+      description: Données invalides ; la propriété `champs` donne le message de chaque champ
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    NonAuthentifie:
+      description: Jeton absent ou expiré
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Introuvable:
+      description: Notification introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
   schemas:
     Probleme:
       type: object
-      description: Erreur au format ProblemDetail (RFC 9457)
+      description: Erreur au format ProblemDetail (RFC 9457), message en français
       properties:
         type: { type: string }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-security:
-  - keycloak: []
+        champs:
+          type: object
+          additionalProperties: { type: string }
+
+    TypeNotification:
+      type: string
+      description: |
+        COMPTE (compte bailleur), INSCRIPTION, PAIEMENT, VISITE, DOSSIER, RESERVATION, BAIL, LOYER,
+        RETRAIT, INCIDENT, CITE
+      enum: [COMPTE, INSCRIPTION, PAIEMENT, VISITE, DOSSIER, RESERVATION, BAIL, LOYER, RETRAIT, INCIDENT, CITE]
+
+    Canal:
+      type: string
+      enum: [SMS, EMAIL, PUSH]
+
+    Notification:
+      type: object
+      required: [id, type, titre, message, date, lue]
+      properties:
+        id: { type: string }
+        type: { $ref: '#/components/schemas/TypeNotification' }
+        titre: { type: string }
+        message: { type: string }
+        date: { type: string, format: date-time }
+        lue: { type: boolean }
+
+    Preferences:
+      type: object
+      required: [preferences]
+      properties:
+        preferences:
+          type: array
+          items:
+            type: object
+            required: [type, canaux]
+            properties:
+              type: { $ref: '#/components/schemas/TypeNotification' }
+              canaux:
+                type: array
+                uniqueItems: true
+                items: { $ref: '#/components/schemas/Canal' }

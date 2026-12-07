@@ -16,10 +16,21 @@ spring:
     consumer:
       group-id: notification-service
       auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     username: ${RABBITMQ_USER:logecampus}
     password: ${RABBITMQ_PASSWORD:logecampus}
+    listener:
+      simple:
+        # notifications.envoi : 3 tentatives, puis file d'erreurs (architecture.md, 2.3).
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: ${NOTIFICATION_TENTATIVES:3}
+          initial-interval: 2s
+          multiplier: 2
   security:
     oauth2:
       resourceserver:
@@ -35,6 +46,21 @@ spring:
 logecampus:
   securite:
     chemins-publics: 
+  service:
+    client-id: ${SERVICE_CLIENT_ID:}
+    client-secret: ${SERVICE_CLIENT_SECRET:}
+  notification:
+    expediteur: ${NOTIFICATION_EXPEDITEUR:LogeCampus <ne-pas-repondre@logecampus.cm>}
+    conservation-evenements-traites: ${NOTIFICATION_CONSERVATION_EVENEMENTS:P30D}
+    # simule (DEV, TEST) ou keycloak (lecture des coordonnées par l'API d'administration).
+    annuaire: ${NOTIFICATION_ANNUAIRE:simule}
+    simule:
+      domaine-email: exemple.test
+      numero: "+237600000000"
+    keycloak:
+      url: ${KEYCLOAK_URL:http://localhost:8180}
+      royaume: logecampus
+      attribut-numero: ${KEYCLOAK_ATTRIBUT_NUMERO:telephone}
 
 springdoc:
   api-docs:

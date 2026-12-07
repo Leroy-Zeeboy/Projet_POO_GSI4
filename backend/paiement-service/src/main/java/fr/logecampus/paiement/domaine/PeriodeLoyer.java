@@ -13,6 +13,10 @@ public enum PeriodeLoyer {
         this.nombreDeMois = nombreDeMois;
     }
 
+    public int nombreDeMois() {
+        return nombreDeMois;
+    }
+
     public MontantFcfa montantPour(MontantFcfa loyerMensuel) {
         return loyerMensuel.fois(nombreDeMois);
     }

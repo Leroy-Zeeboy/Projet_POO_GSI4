@@ -41,6 +41,15 @@
             "ACCEPTE",
             "REFUSE"
           ]
+        },
+        "logementId": {
+          "type": "string"
+        },
+        "etudiantId": {
+          "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
         }
       },
       "additionalProperties": true

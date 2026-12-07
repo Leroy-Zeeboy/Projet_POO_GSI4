@@ -28,7 +28,46 @@ spring:
                 allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
                 allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
                 allowed-headers: ["*"]
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
           routes:
+          # Routes limitées en débit (OTP, paiements, retraits) : déclarées avant les routes générales.
+          - id: otp-limite
+            uri: lb://utilisateur-service
+            order: -1
+            predicates:
+              - Path=/api/comptes/otp/**
+              - Method=POST
+            filters:
+              - name: RequestRateLimiter
+                args:
+                  key-resolver: "#{@cleUtilisateurOuIp}"
+                  redis-rate-limiter.replenishRate: ${DEBIT_OTP_PAR_SECONDE:1}
+                  redis-rate-limiter.burstCapacity: ${DEBIT_OTP_RAFALE:5}
+          - id: paiements-limite
+            uri: lb://paiement-service
+            order: -1
+            predicates:
+              - Path=/api/paiements
+              - Method=POST
+            filters:
+              - name: RequestRateLimiter
+                args:
+                  key-resolver: "#{@cleUtilisateurOuIp}"
+                  redis-rate-limiter.replenishRate: ${DEBIT_PAIEMENT_PAR_SECONDE:1}
+                  redis-rate-limiter.burstCapacity: ${DEBIT_PAIEMENT_RAFALE:5}
+          - id: retraits-limite
+            uri: lb://paiement-service
+            order: -1
+            predicates:
+              - Path=/api/retraits
+              - Method=POST
+            filters:
+              - name: RequestRateLimiter
+                args:
+                  key-resolver: "#{@cleUtilisateurOuIp}"
+                  redis-rate-limiter.replenishRate: ${DEBIT_RETRAIT_PAR_SECONDE:1}
+                  redis-rate-limiter.burstCapacity: ${DEBIT_RETRAIT_RAFALE:3}
           - id: utilisateur
             uri: lb://utilisateur-service
             predicates:

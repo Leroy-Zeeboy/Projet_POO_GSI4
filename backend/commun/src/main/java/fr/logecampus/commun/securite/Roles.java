@@ -8,6 +8,8 @@ public final class Roles {
     public static final String BAILLEUR = "BAILLEUR";
     public static final String GESTIONNAIRE_CITE = "GESTIONNAIRE_CITE";
     public static final String ADMIN = "ADMIN";
+    /** Compte de service (client confidentiel Keycloak) pour les appels internes /interne/**. */
+    public static final String SERVICE = "SERVICE";
 
     private Roles() {
     }
