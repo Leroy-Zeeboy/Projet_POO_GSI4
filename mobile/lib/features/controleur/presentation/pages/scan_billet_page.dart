@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:drift/drift.dart' hide Column;
 
 import 'package:voyagecam_mobile/core/offline/local_database.dart';
+import 'package:voyagecam_mobile/core/security/secure_storage_service.dart';
 
 class ScanBilletPage extends ConsumerStatefulWidget {
   final String departId;
@@ -27,6 +30,17 @@ class _ScanBilletPageState extends ConsumerState<ScanBilletPage> {
   final MobileScannerController _scannerController = MobileScannerController();
   bool _scanning = true;
   final List<ScanResult> _scans = [];
+  String? _hmacSecret;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHmacSecret();
+  }
+
+  Future<void> _loadHmacSecret() async {
+    _hmacSecret = await SecureStorageService.instance.getHmacSecret();
+  }
 
   @override
   void dispose() {
@@ -51,10 +65,20 @@ class _ScanBilletPageState extends ConsumerState<ScanBilletPage> {
       final data = _parseQR(qrData);
       final billetId = data['billetId'] as String?;
       final departId = data['departId'] as String? ?? widget.departId;
+      final signature = data['signature'] as String?;
 
       if (billetId == null) {
         _showResult('QR invalide', 'Ce billet ne correspond pas à ce départ', Colors.red);
         return;
+      }
+
+      // Verify HMAC signature
+      if (signature != null && _hmacSecret != null) {
+        final isValid = _verifyHmac(qrData, signature, _hmacSecret!);
+        if (!isValid) {
+          _showResult('Signature invalide', 'Le QR code a été altéré', Colors.red);
+          return;
+        }
       }
 
       // Check if already scanned locally
@@ -81,7 +105,7 @@ class _ScanBilletPageState extends ConsumerState<ScanBilletPage> {
           billetId: Value(billetId),
           departId: Value(departId),
           qrCode: Value(qrData),
-          qrSignature: Value(data['signature'] as String? ?? ''),
+          qrSignature: Value(signature ?? ''),
           passagerNom: Value(data['nom'] as String? ?? ''),
           passagerPrenom: Value(data['prenom'] as String? ?? ''),
           passagerCni: Value(data['cni'] as String? ?? ''),
@@ -93,29 +117,88 @@ class _ScanBilletPageState extends ConsumerState<ScanBilletPage> {
         ));
       }
 
+      // Trigger background sync
+      ref.read(backgroundSyncProvider).triggerScanSync();
+
       _showResult('Embarquement OK', '${data['prenom']} ${data['nom']} - Siège ${data['siege']}', Colors.green);
     } catch (e) {
       _showResult('Erreur', 'QR code invalide: $e', Colors.red);
     }
   }
 
+  /// Parse QR code JSON data
   Map<String, String> _parseQR(String qrData) {
     try {
-      final json = qrData;
-      // Simple parsing - in real app use jsonDecode
-      return {
-        'billetId': _extract(json, 'billetId'),
-        'departId': _extract(json, 'departId'),
-        'signature': _extract(json, 'signature'),
-        'nom': _extract(json, 'nom'),
-        'prenom': _extract(json, 'prenom'),
-        'cni': _extract(json, 'cni'),
-        'siege': _extract(json, 'siege'),
-        'contactUrgence': _extract(json, 'contactUrgence'),
-      };
+      final json = jsonDecode(qrData) as Map<String, dynamic>;
+      return json.map((k, v) => MapEntry(k, v.toString()));
     } catch (_) {
-      return {};
+      // Fallback: simple regex parsing for legacy format
+      return {
+        'billetId': _extract(qrData, 'billetId'),
+        'departId': _extract(qrData, 'departId'),
+        'signature': _extract(qrData, 'signature'),
+        'nom': _extract(qrData, 'nom'),
+        'prenom': _extract(qrData, 'prenom'),
+        'cni': _extract(qrData, 'cni'),
+        'siege': _extract(qrData, 'siege'),
+        'contactUrgence': _extract(qrData, 'contactUrgence'),
+      };
     }
+  }
+
+  /// Verify HMAC-SHA256 signature
+  bool _verifyHmac(String payload, String signature, String secret) {
+    try {
+      // Extract the canonical JSON (without signature field)
+      final json = jsonDecode(payload) as Map<String, dynamic>;
+      final payloadWithoutSig = Map<String, dynamic>.from(json)..remove('signature');
+
+      // Canonical JSON: sorted keys, no whitespace
+      final canonical = _canonicalJson(payloadWithoutSig);
+
+      // Compute HMAC-SHA256
+      final hmac = Hmac(sha256, utf8.encode(secret));
+      final digest = hmac.convert(utf8.encode(canonical));
+      final computedSignature = base64Url.encode(digest.bytes);
+
+      return computedSignature == signature;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Generate canonical JSON string (sorted keys, no whitespace)
+  String _canonicalJson(Map<String, dynamic> json) {
+    final sortedKeys = json.keys.toList()..sort();
+    final buffer = StringBuffer('{');
+    for (int i = 0; i < sortedKeys.length; i++) {
+      final key = sortedKeys[i];
+      final value = json[key];
+      if (i > 0) buffer.write(',');
+      buffer.write('"${_escapeJson(key)}":${_jsonEncode(value)}');
+    }
+    buffer.write('}');
+    return buffer.toString();
+  }
+
+  String _escapeJson(String s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+
+  String _jsonEncode(dynamic value) {
+    if (value == null) return 'null';
+    if (value is String) return '"${_escapeJson(value)}"';
+    if (value is bool) return value ? 'true' : 'false';
+    if (value is num) return value.toString();
+    if (value is Map) return _canonicalJson(Map<String, dynamic>.from(value));
+    if (value is List) {
+      final buffer = StringBuffer('[');
+      for (int i = 0; i < value.length; i++) {
+        if (i > 0) buffer.write(',');
+        buffer.write(_jsonEncode(value[i]));
+      }
+      buffer.write(']');
+      return buffer.toString();
+    }
+    return 'null';
   }
 
   String _extract(String json, String key) {
@@ -160,6 +243,10 @@ class _ScanBilletPageState extends ConsumerState<ScanBilletPage> {
               _scanning ? _scannerController.start() : _scannerController.stop();
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.sync),
+            onPressed: () => context.push('/controleur/sync'),
+          ),
         ],
       ),
       body: Stack(
@@ -193,6 +280,18 @@ class _ScanBilletPageState extends ConsumerState<ScanBilletPage> {
                     ),
                     const SizedBox(height: 8),
                     Text('${_scans.length} billet(s) scanné(s) cette session', style: TextStyle(color: Colors.grey[600])),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.sync),
+                            label: const Text('Synchroniser'),
+                            onPressed: () => context.push('/controleur/sync'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

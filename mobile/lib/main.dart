@@ -6,18 +6,44 @@ import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'core/auth/auth_service.dart';
+import 'core/auth/biometric_service.dart';
 import 'core/offline/local_database.dart';
+import 'core/security/secure_storage_service.dart';
+import 'core/sync/background_sync_service.dart';
+import 'core/crashlytics/crashlytics_service.dart';
+import 'core/notifications/push_notification_service.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize local database for offline mode
+  // Initialize core services
+  await _initializeServices();
+
+  runApp(const ProviderScope(child: VoyageCamApp()));
+}
+
+Future<void> _initializeServices() async {
+  // Initialize local database for offline mode (must be first)
   await LocalDatabase.initialize();
+
+  // Initialize secure storage (HMAC keys, cert pins)
+  await SecureStorageService.instance.initialize();
 
   // Initialize auth service
   await AuthService.instance.initialize();
 
-  runApp(const ProviderScope(child: VoyageCamApp()));
+  // Initialize biometric auth
+  await BiometricService.instance.initialize();
+
+  // Initialize background sync
+  await BackgroundSyncService.instance.initialize();
+
+  // Initialize crashlytics (non-blocking)
+  CrashlyticsService.instance.initialize();
+
+  // Initialize push notifications (non-blocking)
+  PushNotificationService.instance.initialize();
 }
 
 class VoyageCamApp extends ConsumerWidget {
