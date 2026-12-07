@@ -100,7 +100,7 @@ services:
       - etatcivil-net
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.0
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
@@ -478,6 +478,8 @@ services:
       SPRING_CLOUD_CONFIG_URI: http://config-server:8888
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ELASTICSEARCH_URI: http://elasticsearch:9200
+      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
+      JAVA_TOOL_OPTIONS: "-Dspring.elasticsearch.uris=http://elasticsearch:9200 -Ddebug"
       <<: *jwt-environment
     networks:
       - etatcivil-net
