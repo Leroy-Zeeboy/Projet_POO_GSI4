@@ -88,6 +88,19 @@ class SecuriteGatewayTest {
     }
 
     @Test
+    void l_administrateur_atteint_la_moderation_et_les_indicateurs() {
+        // A01 à A04 (EF-56 à EF-60) : sans ces règles, les écrans d'administration seraient refusés à la passerelle.
+        WebTestClient admin = client.mutateWith(mockJwt().authorities(role("ADMIN")));
+        for (String chemin : java.util.List.of("/api/logements/signalees", "/api/logements/stats",
+                "/api/logements/avis/signales", "/api/baux/stats", "/api/comptes/bailleurs", "/api/soldes/collecte",
+                "/api/incidents/indicateurs")) {
+            assertThat(statut(admin, chemin)).as(chemin).isNotIn(401, 403);
+        }
+        assertThat(statut(client.mutateWith(mockJwt().authorities(role("ETUDIANT"))), "/api/logements/stats"))
+                .isEqualTo(403);
+    }
+
+    @Test
     void chemin_inconnu_refuse() {
         assertThat(statut(client.mutateWith(mockJwt()), "/api/inconnu")).isEqualTo(403);
     }

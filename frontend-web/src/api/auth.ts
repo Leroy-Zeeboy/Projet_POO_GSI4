@@ -32,7 +32,17 @@ export function adresseRetour(): string {
   return `${window.location.origin}/connexion/retour`
 }
 
-export async function urlAutorisation(): Promise<string> {
+const CLE_SUITE = 'logecampus.suite'
+
+/** Page à rouvrir après le retour de Keycloak (une seule fois). */
+export function lireSuite(): string {
+  const suite = sessionStorage.getItem(CLE_SUITE) ?? '/'
+  sessionStorage.removeItem(CLE_SUITE)
+  return suite.startsWith('/') ? suite : '/'
+}
+
+export async function urlAutorisation(suite?: string): Promise<string> {
+  if (suite) sessionStorage.setItem(CLE_SUITE, suite)
   const verificateur = genererVerificateur()
   const etat = genererVerificateur()
   sessionStorage.setItem(CLE_VERIFICATEUR, verificateur)

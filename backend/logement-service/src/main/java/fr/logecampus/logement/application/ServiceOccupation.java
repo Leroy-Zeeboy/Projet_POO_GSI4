@@ -37,8 +37,8 @@ public class ServiceOccupation {
     }
 
     @Transactional
-    public void louer(UUID bailId, UUID logementId) {
-        moderation.memoriserBail(bailId, logementId);
+    public void louer(UUID bailId, UUID logementId, UUID etudiantId, UUID bailleurId) {
+        moderation.memoriserBail(bailId, logementId, etudiantId, bailleurId);
         annonces.trouver(logementId).ifPresent(annonce -> {
             annonce.louer();
             enregistrer(annonce);

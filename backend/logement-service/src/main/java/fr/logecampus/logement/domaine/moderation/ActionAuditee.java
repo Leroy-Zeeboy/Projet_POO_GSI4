@@ -4,5 +4,7 @@ package fr.logecampus.logement.domaine.moderation;
 public enum ActionAuditee {
     ANNONCE_SUSPENDUE,
     ANNONCE_RETABLIE,
-    SIGNALEMENT_CLASSE
+    SIGNALEMENT_CLASSE,
+    AVIS_MASQUE,
+    AVIS_CONSERVE
 }

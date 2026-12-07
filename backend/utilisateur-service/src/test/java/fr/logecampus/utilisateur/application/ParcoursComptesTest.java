@@ -41,6 +41,26 @@ class ParcoursComptesTest extends TestIntegration {
     ConsommateurPaiements consommateur;
 
     @Test
+    void un_nouvel_utilisateur_devient_bailleur_en_deposant_son_dossier() throws Exception {
+        UUID nouveau = UUID.randomUUID();
+
+        // EF-05 : l'inscription Keycloak donne ETUDIANT ; le dépôt du dossier bascule le compte en BAILLEUR.
+        mvc.perform(formulaire(JPEG).with(utilisateur(nouveau, "ETUDIANT")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.statut").value("EN_ATTENTE"));
+        verify(roles).devenirBailleur(nouveau);
+    }
+
+    @Test
+    void un_etudiant_inscrit_ne_devient_pas_bailleur() throws Exception {
+        UUID inscrit = UUID.randomUUID();
+
+        mvc.perform(formulaire(JPEG).with(utilisateur(inscrit, "ETUDIANT", "ETUDIANT_INSCRIT")))
+                .andExpect(status().isForbidden());
+        verify(roles, org.mockito.Mockito.never()).devenirBailleur(any());
+    }
+
+    @Test
     void un_dossier_a_corriger_avertit_le_bailleur_avec_le_motif() throws Exception {
         UUID bailleur = UUID.randomUUID();
         mvc.perform(formulaire(JPEG).with(utilisateur(bailleur, "BAILLEUR"))).andExpect(status().isCreated());

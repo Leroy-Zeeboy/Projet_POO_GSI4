@@ -36,6 +36,8 @@ _Liste tenue à jour par chaque agent : `backend/commun/`, `openapi.yaml`, sché
 - Finitions du 7 décembre (Gildas) : `Topics.BAILLEUR_A_CORRIGER` et nouveau schéma `bailleur.a-corriger.v1` (EF-62) ; champs facultatifs compatibles `etudiantId`, `bailleurId` (et `logementId`) dans `visite.demandee`, `visite.decidee`, `dossier.depose`, `dossier.decide`, `loyer.paye` ; `documentation/evenements.md` et `infrastructure/kafka/create-topics.sh` mis à jour.
 - `infrastructure/docker-compose.yml` : `MINIO_URL` pour utilisateur, logement, bail et cite ; compte de service de paiement-service ; attribution Keycloak d'utilisateur-service activée. `docker-compose.prod.yml` : secrets de service de paiement et d'utilisateur obligatoires. `.env.example` : `MINIO_URL`.
 
+- Comparaison du 7 décembre : `utilisateur-service/openapi.yaml` v0.4.0 (création du compte bailleur ouverte à ETUDIANT, EF-05) ; `logement-service/openapi.yaml` v0.4.0 (duplication et loyers en lot EF-16, avis EF-08) ; migration `logement-service` V4 (avis, locataire et bailleur dans `bail_connu`) ; `notification-service/openapi.yaml` v0.3.0 (alertes EF-24, type ALERTE) ; passerelle : ADMIN sur `/api/logements/**` et `/api/baux/stats` ; `documentation/evenements.md` (notification abonnée à `annonce.publiee`), `architecture.md`, `interfaces.md` (E01, E03, E16, B04, A03).
+
 ## Rapports par membre
 
 
@@ -161,3 +163,15 @@ Reporté / questions ouvertes :
 
 **Restent à trancher (équipe)** : création du compte bailleur (comment un utilisateur obtient le rôle BAILLEUR, alors que l'inscription Keycloak donne ETUDIANT par défaut ; EF-05) ; RG-06 (48 h et remboursement) ; préavis de 30 jours ; caution et barème de la cité ; contrat des avis (EF-08) ; outbox Kafka ; paiement resté « En attente » sans rappel ; redimensionnement des photos d'incident.
 **Restent humains ou hors poste** : GitHub Projects, maquettes, UML, protection des branches, serveur TEST, recette sur TEST, Newman/Cypress contre les services, JMeter, ZAP, Trivy, SonarQube, APK, déploiement PROD.
+
+## Comparaison avec le cahier des charges et compléments (7 décembre 2026)
+
+Traçabilité exigence → code et tests sur les 63 EF et 17 RG : toutes les exigences M et S ont du code et, sauf EF-11, 27, 37, 38, 46, des tests qui les citent. Les exigences C (Could) EF-08, EF-16, EF-24 et RG-17 n'étaient pas faites ; EF-61 reste en configuration (pas d'écran de paramétrage).
+
+- ✅ **EF-05** (décision de l'équipe : bascule à la création) : un compte ETUDIANT dépose son dossier bailleur et Keycloak remplace ETUDIANT par BAILLEUR ; refusé à un étudiant inscrit ; le web se reconnecte pour obtenir le nouveau rôle.
+- ✅ **EF-16** : dupliquer une annonce (sans photos, catalogue à la première photo) ; loyers de plusieurs annonces en lot, tout ou rien (B04).
+- ✅ **EF-08, RG-17** : avis 1 à 5 sur un logement et son bailleur, réservés au locataire ayant signé un bail avec ce bailleur (connu par `bail.signe`, sans appel synchrone) ; auteur jamais exposé ; commentaire contenant un numéro refusé (RG-02) ; signalement et modération en A03, tracés au journal (EF-58, EF-60) ; E03 web et mobile.
+- ✅ **EF-24** : alertes (campus, type, loyer maximal ; 5 au plus, valeur configurable) dans notification-service, déclenchées par `annonce.publiee` ; comparaison de 2 à 3 logements sur les champs publics (E01 web et mobile) ; alertes listées dans E16.
+- ✅ **Correction passerelle** : l'administrateur était refusé sur `/api/logements/**` et `/api/baux/stats`, donc A03 et A04 étaient inaccessibles en dehors des bouchons.
+- **Vérification** : `mvn -o -f backend/pom.xml verify` EXIT 0, 299 tests, 0 échec ; web : lint, 100/100, build ; mobile : lint, 55/55. Chaque nouveau test a été vu en échec avant le code.
+- **Reste** : EF-61 sans écran (paramètres en configuration) ; tests nommés manquants pour EF-11, 27, 37, 38, 46 (fonctions présentes) ; recette, Newman, Cypress, JMeter, ZAP, Trivy, SonarQube, APK, PROD toujours non exécutés.

@@ -83,9 +83,9 @@ Les contrats sont figés à la fin de S0 : chaque développeur peut alors travai
 | `/api/catalogue/**` | recherche-service | Public (visiteur) |
 | `/api/catalogue/inscrits/**` | recherche-service | ETUDIANT_INSCRIT (filtre par équipements, carte) |
 | `/api/comptes/**` | utilisateur-service | Authentifié ; validation des bailleurs : ADMIN |
-| `/api/logements/**` | logement-service | Lecture détaillée : ETUDIANT_INSCRIT ; écriture : BAILLEUR validé |
+| `/api/logements/**` | logement-service | Lecture détaillée : ETUDIANT_INSCRIT ; écriture : BAILLEUR validé ; avis : locataire (RG-17) ; modération, avis signalés, audit, indicateurs : ADMIN |
 | `/api/favoris/**` | logement-service | ETUDIANT_INSCRIT |
-| `/api/visites/**`, `/api/dossiers/**`, `/api/reservations/**`, `/api/baux/**` | bail-service | ETUDIANT_INSCRIT, BAILLEUR |
+| `/api/visites/**`, `/api/dossiers/**`, `/api/reservations/**`, `/api/baux/**` | bail-service | ETUDIANT_INSCRIT, BAILLEUR ; `/api/baux/stats` : ADMIN |
 | `/api/paiements/**`, `/api/quittances/**` | paiement-service | ETUDIANT (inscription : visiteur connecté) |
 | `/api/soldes/**`, `/api/retraits/**` | paiement-service | BAILLEUR ; compte de collecte : ADMIN |
 | `/api/paiements/callback/{operateur}` | paiement-service | Opérateur seulement, signature vérifiée, aucune session utilisateur |
@@ -126,7 +126,7 @@ Keycloak porte toutes les identités, la passerelle vérifie chaque jeton, et ch
 
 ### 3.1 Sécurité
 
-- **Keycloak** : royaume `logecampus`, clients `web` et `mobile` (publics, PKCE), un client confidentiel par service pour les appels internes. Rôles : ETUDIANT, ETUDIANT_INSCRIT, BAILLEUR, GESTIONNAIRE_CITE, ADMIN.
+- **Keycloak** : royaume `logecampus`, clients `web` et `mobile` (publics, PKCE), un client confidentiel par service pour les appels internes. Rôles : ETUDIANT, ETUDIANT_INSCRIT, BAILLEUR, GESTIONNAIRE_CITE, ADMIN. L'inscription donne ETUDIANT ; le dépôt du dossier bailleur (B01) le remplace par BAILLEUR (EF-05), sauf pour un étudiant déjà inscrit ; le paiement de 500 FCFA ajoute ETUDIANT_INSCRIT.
 - **Passerelle** : validation JWT, limitation de débit (Redis) sur OTP, paiements et retraits, en-têtes de sécurité, CORS limité aux domaines du site.
 - **Services** : `@PreAuthorize` sur chaque endpoint, validation des entrées (Bean Validation), contrôle du propriétaire (un bailleur ne lit que ses annonces).
 - **Téléphone du bailleur** : absent de tous les DTO publics ; un test automatisé par service vérifie qu'aucune réponse ne contient ce champ (RG-02).

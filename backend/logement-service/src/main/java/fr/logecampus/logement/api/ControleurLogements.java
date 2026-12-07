@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import fr.logecampus.commun.argent.MontantFcfa;
 import fr.logecampus.commun.securite.Roles;
 import fr.logecampus.logement.application.Fichier;
 import fr.logecampus.logement.application.ServiceAnnonces;
@@ -76,6 +77,23 @@ class ControleurLogements {
             @Valid @RequestBody Dtos.DemandeLogement demande) {
         Annonce annonce = service.modifier(logementId, UtilisateurConnecte.id(jwt), Mappeur.caracteristiques(demande));
         return mappeur.detail(annonce, service.photos(logementId));
+    }
+
+    @PostMapping("/{logementId}/duplication")
+    @PreAuthorize("hasRole('BAILLEUR')")
+    ResponseEntity<Dtos.LogementDetail> dupliquer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID logementId) {
+        Annonce copie = service.dupliquer(logementId, UtilisateurConnecte.id(jwt));
+        return ResponseEntity.created(URI.create("/api/logements/" + copie.id())).body(mappeur.detail(copie, List.of()));
+    }
+
+    @PostMapping("/loyers")
+    @PreAuthorize("hasRole('BAILLEUR')")
+    List<Dtos.ResumeAnnonce> modifierLoyers(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody Dtos.DemandeLoyersEnLot demande) {
+        java.util.Map<UUID, MontantFcfa> loyers = new java.util.LinkedHashMap<>();
+        demande.loyers().forEach(l -> loyers.put(l.logementId(), MontantFcfa.de(l.loyerMensuelFcfa())));
+        return service.modifierLoyers(UtilisateurConnecte.id(jwt), loyers).stream()
+                .map(a -> mappeur.resume(a, service.photos(a.id()))).toList();
     }
 
     @PostMapping("/{logementId}/archivage")

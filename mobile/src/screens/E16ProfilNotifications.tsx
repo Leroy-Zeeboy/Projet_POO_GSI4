@@ -1,9 +1,9 @@
-// E16 — Profil et notifications (EF-07, EF-62, EF-63) : informations du compte, préférences de logement,
+// E16 — Profil et notifications (EF-07, EF-24, EF-62, EF-63) : informations du compte, préférences de logement,
 // mode économie de données, préférences de notification par type d'événement, centre de notifications.
 import { useEffect, useState } from 'react'
 import { Pressable, Switch, Text, View } from 'react-native'
 import { messageErreur } from '../api/erreurs'
-import type { Canal, CodeCampus, Notification, TypeLogement, TypeNotification } from '../api/types'
+import type { Alerte, Canal, CodeCampus, Notification, TypeLogement, TypeNotification } from '../api/types'
 import { basculerCanal, canauxActifs, CANAUX } from '../utils/preferences'
 import Bouton from '../components/Bouton'
 import ChampTexte from '../components/ChampTexte'
@@ -18,6 +18,7 @@ import { useDonneesEcran } from '../hooks/useDonneesEcran'
 import { useNav } from '../navigation/types'
 import { useApi, usePreferences, useServices, useSession } from '../services/Services'
 import { rayon, useCouleurs, zoneTactileMin } from '../theme'
+import { formaterFcfa } from '../utils/argent'
 import { formaterDateHeure } from '../utils/dates'
 import { LIBELLES_CAMPUS, LIBELLES_NOTIFICATION, LIBELLES_TYPE, PASTILLE_INSCRIPTION } from '../utils/libelles'
 
@@ -129,6 +130,55 @@ function PreferencesEnvoi() {
   )
 }
 
+/** EF-24 : alertes sur les nouvelles annonces ; créées depuis le catalogue (E01). */
+function MesAlertes() {
+  const api = useApi()
+  const c = useCouleurs()
+  const liste = useDonnees(() => api.listerAlertes(), [api])
+  const [retour, setRetour] = useState<Retour | null>(null)
+
+  const libelle = (a: Alerte) =>
+    [a.campus ? LIBELLES_CAMPUS[a.campus] ?? a.campus : null, a.type ? LIBELLES_TYPE[a.type] : null, a.loyerMaxFcfa ? `jusqu’à ${formaterFcfa(a.loyerMaxFcfa)} / mois` : null]
+      .filter(Boolean)
+      .join(' · ')
+
+  async function supprimer(a: Alerte) {
+    try {
+      await api.supprimerAlerte(a.id)
+      setRetour({ type: 'succes', message: 'Alerte supprimée.' })
+      await liste.recharger()
+    } catch (e) {
+      setRetour({ type: 'erreur', message: messageErreur(e) })
+    }
+  }
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Titre>Mes alertes</Titre>
+      <Text style={{ color: c.texte, fontSize: 12 }}>Créez une alerte depuis le catalogue avec vos filtres : vous serez prévenu des nouvelles annonces.</Text>
+      {liste.etat === 'chargement' ? <Chargement /> : null}
+      {liste.etat === 'erreur' ? <Erreur message={liste.erreur} onReessayer={liste.recharger} /> : null}
+      {liste.etat === 'pret' && liste.donnees.length === 0 ? <Vide titre="Aucune alerte." /> : null}
+      {liste.etat === 'pret'
+        ? liste.donnees.map((a) => (
+            <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={{ color: c.texte, flex: 1 }}>{libelle(a)}</Text>
+              <Pressable
+                onPress={() => supprimer(a)}
+                accessibilityRole="button"
+                accessibilityLabel={`Supprimer l’alerte ${libelle(a)}`}
+                style={{ minHeight: zoneTactileMin, minWidth: zoneTactileMin, justifyContent: 'center' }}
+              >
+                <Text style={{ color: c.texte, fontWeight: '600' }}>Supprimer</Text>
+              </Pressable>
+            </View>
+          ))
+        : null}
+      <MessageRetour retour={retour} />
+    </View>
+  )
+}
+
 function CentreNotifications() {
   const api = useApi()
   const c = useCouleurs()
@@ -190,6 +240,7 @@ export default function E16ProfilNotifications() {
         <View style={{ gap: 16 }}>
           <Profil />
           <CentreNotifications />
+          <MesAlertes />
           <PreferencesEnvoi />
           <Bouton
             libelle="Se déconnecter"

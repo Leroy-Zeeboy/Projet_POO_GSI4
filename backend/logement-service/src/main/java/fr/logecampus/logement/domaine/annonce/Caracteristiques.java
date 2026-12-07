@@ -39,4 +39,17 @@ public record Caracteristiques(
         }
         equipements = equipements == null ? Set.of() : Set.copyOf(equipements);
     }
+
+    /** EF-16 : mise à jour en lot ; le loyer annuel reste dérivé (× 12). */
+    public Caracteristiques avecLoyer(MontantFcfa nouveauLoyer) {
+        return new Caracteristiques(titre, type, campus, adresse, distanceMinutes, nombrePieces, nouveauLoyer, caution,
+                placesTotal, visiteDisponible, equipements, position);
+    }
+
+    /** EF-16 : duplication ; le titre est marqué pour que le bailleur l'adapte. */
+    public Caracteristiques copie() {
+        String titreCopie = titre.length() > 110 ? titre.substring(0, 110) : titre;
+        return new Caracteristiques(titreCopie + " (copie)", type, campus, adresse, distanceMinutes, nombrePieces,
+                loyerMensuel, caution, placesTotal, visiteDisponible, equipements, position);
+    }
 }

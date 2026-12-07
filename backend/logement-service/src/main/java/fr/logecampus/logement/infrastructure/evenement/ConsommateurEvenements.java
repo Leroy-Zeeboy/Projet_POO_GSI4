@@ -42,7 +42,8 @@ public class ConsommateurEvenements {
     @KafkaListener(topics = Topics.BAIL_SIGNE)
     @Transactional
     public void bailSigne(String message) throws JsonProcessingException {
-        traiter(message, p -> occupation.louer(uuid(p, "bailId"), uuid(p, "logementId")));
+        traiter(message, p -> occupation.louer(uuid(p, "bailId"), uuid(p, "logementId"),
+                uuidFacultatif(p, "etudiantId"), uuidFacultatif(p, "bailleurId")));
     }
 
     @KafkaListener(topics = Topics.BAIL_TERMINE)
@@ -70,6 +71,12 @@ public class ConsommateurEvenements {
                 evenement.path("type").asText())) {
             action.accept(evenement.path("payload"));
         }
+    }
+
+    /** Champ absent : null (un bail sans locataire connu n'ouvre simplement pas le droit d'avis, RG-17). */
+    private static UUID uuidFacultatif(JsonNode payload, String champ) {
+        JsonNode valeur = payload.path(champ);
+        return valeur.isTextual() ? UUID.fromString(valeur.asText()) : null;
     }
 
     private static UUID uuid(JsonNode payload, String champ) {

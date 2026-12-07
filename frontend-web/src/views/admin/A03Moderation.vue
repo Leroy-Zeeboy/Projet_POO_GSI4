@@ -1,19 +1,34 @@
-<!-- A03 — Modération (EF-58, EF-60, RG-16). Spécification : documentation/interfaces.md -->
+<!-- A03 — Modération (EF-08, EF-58, EF-60, RG-16). Spécification : documentation/interfaces.md -->
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { suspendreBailleur } from '@/api/services/comptes'
-import { listerAnnoncesSignalees, suspendreAnnonce } from '@/api/services/logements'
-import type { AnnonceSignalee } from '@/api/types'
+import { listerAnnoncesSignalees, listerAvisSignales, modererAvis, suspendreAnnonce } from '@/api/services/logements'
+import type { AnnonceSignalee, AvisSignale } from '@/api/types'
 import ChampFormulaire from '@/components/ChampFormulaire.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 import FenetreFlux, { type EtatFlux } from '@/components/FenetreFlux.vue'
 import LigneListe from '@/components/LigneListe.vue'
+import MessageRetour from '@/components/MessageRetour.vue'
 import { messageErreur, useChargement } from '@/composables/useChargement'
 import { formaterDateHeure } from '@/utils/dates'
 
 const { donnee: signalees, chargement, erreur, vide, recharger } = useChargement(() => listerAnnoncesSignalees())
 const action = reactive({ annonce: null as AnnonceSignalee | null, cible: 'ANNONCE' as 'ANNONCE' | 'BAILLEUR', motif: '', erreur: null as string | null, etat: 'SAISIE' as EtatFlux, message: '' })
 const confirmation = ref('')
+
+// EF-58 : avis signalés ; chaque décision est tracée au journal d'audit (EF-60).
+const avisSignales = useChargement(() => listerAvisSignales())
+const retourAvis = ref<{ type: 'succes' | 'erreur'; message: string } | null>(null)
+
+async function moderer(avis: AvisSignale, decision: 'MASQUER' | 'CONSERVER') {
+  try {
+    await modererAvis(avis.id, decision, avis.motifSignalement)
+    retourAvis.value = { type: 'succes', message: decision === 'MASQUER' ? 'Avis masqué.' : 'Avis conservé.' }
+    await avisSignales.recharger()
+  } catch (e) {
+    retourAvis.value = { type: 'erreur', message: messageErreur(e) }
+  }
+}
 
 function ouvrir(annonce: AnnonceSignalee, cible: 'ANNONCE' | 'BAILLEUR') {
   Object.assign(action, { annonce, cible, motif: annonce.motif, erreur: null, etat: 'SAISIE' })
@@ -55,6 +70,21 @@ async function valider() {
           <template #action>
             <button type="button" class="bouton-discret" @click="ouvrir(a, 'ANNONCE')">Suspendre l’annonce</button>
             <button type="button" class="bouton-danger" @click="ouvrir(a, 'BAILLEUR')">Suspendre le bailleur</button>
+          </template>
+        </LigneListe>
+      </ul>
+    </EtatChargement>
+
+    <h2>Avis signalés</h2>
+    <MessageRetour v-if="retourAvis" :type="retourAvis.type" :message="retourAvis.message" />
+    <EtatChargement :chargement="avisSignales.chargement.value" :erreur="avisSignales.erreur.value" :vide="avisSignales.vide.value" message-vide="Aucun avis signalé." @reessayer="avisSignales.recharger">
+      <ul class="liste">
+        <LigneListe v-for="a in avisSignales.donnee.value" :key="a.id" :titre="`${a.note} / 5 · ${a.titreLogement}`" :details="`Signalé le ${formaterDateHeure(a.signaleLe)} · motif : ${a.motifSignalement}`">
+          <span>« {{ a.commentaire }} »</span>
+          <template #pastille><span class="pastille-attente">À modérer</span></template>
+          <template #action>
+            <button type="button" class="bouton-discret" data-action="conserver-avis" @click="moderer(a, 'CONSERVER')">Conserver</button>
+            <button type="button" class="bouton-danger" data-action="masquer-avis" @click="moderer(a, 'MASQUER')">Masquer</button>
           </template>
         </LigneListe>
       </ul>

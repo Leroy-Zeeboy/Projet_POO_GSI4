@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — logement-service
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Biens, photos, équipements, disponibilité, favoris.
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
@@ -17,6 +17,8 @@ servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
+  - name: avis
+    description: Avis des locataires (EF-08, RG-17) et modération des avis signalés (A03)
   - name: logements
     description: Publication et gestion des annonces (B03, B04), fiche détaillée (E03)
   - name: photos
@@ -145,6 +147,70 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ResumeAnnonce' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/logements/{logementId}/duplication:
+    post:
+      tags: [logements]
+      operationId: dupliquerLogement
+      summary: Dupliquer une annonce (propriétaire validé)
+      description: |
+        Crée une nouvelle annonce publiée avec les mêmes caractéristiques, titre suivi de « (copie) », sans photos.
+        Comme toute annonce, elle n'apparaît au catalogue qu'à sa première photo (annonce.publiee).
+      x-exigences: [EF-16, RG-03]
+      x-roles: [BAILLEUR]
+      parameters:
+        - $ref: '#/components/parameters/LogementId'
+      responses:
+        '201':
+          description: Copie créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LogementDetail' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /api/logements/loyers:
+    post:
+      tags: [logements]
+      operationId: modifierLoyersEnLot
+      summary: Mettre à jour les loyers de plusieurs annonces
+      description: |
+        Tout ou rien : si une annonce est introuvable, appartient à un autre bailleur ou ne peut pas être modifiée,
+        aucun loyer n'est changé. Loyer annuel recalculé (× 12). Les baux déjà signés gardent leur loyer.
+      x-exigences: [EF-16]
+      x-roles: [BAILLEUR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loyers]
+              properties:
+                loyers:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [logementId, loyerMensuelFcfa]
+                    properties:
+                      logementId: { type: string, format: uuid }
+                      loyerMensuelFcfa: { type: integer, format: int64, minimum: 1000 }
+      responses:
+        '200':
+          description: Annonces modifiées, dans l'ordre de la demande
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ResumeAnnonce' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
@@ -306,6 +372,131 @@ paths:
                 items: { $ref: '#/components/schemas/AnnonceSignalee' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/logements/{logementId}/avis:
+    get:
+      tags: [avis]
+      operationId: listerAvis
+      summary: Avis affichés d'un logement, moyennes du logement et du bailleur
+      description: L'auteur n'est jamais exposé. Un avis signalé reste affiché jusqu'à la décision de l'administrateur.
+      x-exigences: [EF-08]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR, ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/LogementId'
+      responses:
+        '200':
+          description: Synthèse des avis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyntheseAvis' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    post:
+      tags: [avis]
+      operationId: deposerAvis
+      summary: Donner son avis (locataire du bailleur)
+      description: |
+        RG-17 : réservé à un étudiant ayant signé un bail avec le bailleur de ce logement (connu par bail.signe).
+        Un seul avis par locataire et par logement (409). RG-02 : un commentaire contenant un numéro est refusé (400).
+      x-exigences: [EF-08, RG-17, RG-02]
+      x-roles: [ETUDIANT_INSCRIT]
+      parameters:
+        - $ref: '#/components/parameters/LogementId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note, commentaire]
+              properties:
+                note: { type: integer, minimum: 1, maximum: 5 }
+                commentaire: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '201':
+          description: Avis publié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Avis' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/logements/avis/{avisId}/signalement:
+    post:
+      tags: [avis]
+      operationId: signalerAvis
+      summary: Signaler un avis à l'administrateur
+      x-exigences: [EF-58]
+      x-roles: [ETUDIANT_INSCRIT, BAILLEUR]
+      parameters:
+        - { name: avisId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '204': { description: Avis signalé }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
+
+  /api/logements/avis/signales:
+    get:
+      tags: [avis]
+      operationId: listerAvisSignales
+      summary: Avis signalés à modérer (A03)
+      x-exigences: [EF-58]
+      x-roles: [ADMIN]
+      responses:
+        '200':
+          description: Avis signalés, le plus récent d'abord
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AvisSignale' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/logements/avis/{avisId}/moderation:
+    post:
+      tags: [avis]
+      operationId: modererAvis
+      summary: Masquer ou conserver un avis signalé (tracé au journal d'audit)
+      x-exigences: [EF-58, EF-60]
+      x-roles: [ADMIN]
+      parameters:
+        - { name: avisId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [MASQUER, CONSERVER] }
+                motif: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Avis modéré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Avis' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/TransitionInterdite' }
 
   /api/logements/signalements:
     get:
@@ -580,6 +771,36 @@ components:
         url: { type: string, format: uri, description: 'Taille moyenne ; originale tant que le redimensionnement est en cours' }
         urlVignette: { type: string, format: uri, nullable: true }
 
+    Avis:
+      type: object
+      required: [id, note, commentaire, statut, creeLe]
+      properties:
+        id: { type: string, format: uuid }
+        note: { type: integer, minimum: 1, maximum: 5 }
+        commentaire: { type: string }
+        statut: { type: string, enum: [VISIBLE, SIGNALE, MASQUE] }
+        creeLe: { type: string, format: date-time }
+    SyntheseAvis:
+      type: object
+      required: [avis, nombreAvisLogement, nombreAvisBailleur]
+      properties:
+        avis:
+          type: array
+          items: { $ref: '#/components/schemas/Avis' }
+        noteMoyenneLogement: { type: number, nullable: true, description: Arrondie au dixième ; absente sans avis }
+        nombreAvisLogement: { type: integer }
+        noteMoyenneBailleur: { type: number, nullable: true, description: Sur tous les logements du bailleur }
+        nombreAvisBailleur: { type: integer }
+    AvisSignale:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        logementId: { type: string, format: uuid }
+        titreLogement: { type: string }
+        note: { type: integer }
+        commentaire: { type: string }
+        motifSignalement: { type: string }
+        signaleLe: { type: string, format: date-time }
     ResumeAnnonce:
       type: object
       required: [id, titre, type, campus, distanceMinutes, loyerMensuelFcfa, loyerAnnuelFcfa, statut, verifie, placesRestantes]

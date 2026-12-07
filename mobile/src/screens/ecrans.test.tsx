@@ -87,6 +87,27 @@ test('E03 : sans caution configurée, pas de réservation en ligne (RG-05)', asy
   expect(screen.queryByText('Réserver (payer la caution)')).toBeNull()
 })
 
+test('E03 : avis des locataires, dépôt réservé au locataire du bailleur (EF-08, RG-17, RG-02)', async () => {
+  definirParametres({ logementId: 'a1b2c3d4-0000-4000-8000-000000000002' })
+  rendreEcran(<E03FicheLogement />, { inscrit: true })
+  expect(await screen.findByText('Avis des locataires')).toBeTruthy()
+  expect(await screen.findByText(/Logement : 4,0 \/ 5 \(1 avis\)/)).toBeTruthy()
+  fireEvent.changeText(screen.getByLabelText('Commentaire'), 'Joignable au 677 12 34 56')
+  fireEvent.press(screen.getByText('Publier mon avis'))
+  expect(await screen.findByText(/numéro de téléphone/)).toBeTruthy()
+  fireEvent.changeText(screen.getByLabelText('Commentaire'), 'Studio calme et propre.')
+  fireEvent.press(screen.getByText('Publier mon avis'))
+  expect(await screen.findByText('Merci, votre avis est publié.')).toBeTruthy()
+  expect(await screen.findByText(/Logement : 4,0 \/ 5 \(2 avis\)/)).toBeTruthy()
+
+  definirParametres({ logementId: 'a1b2c3d4-0000-4000-8000-000000000005' })
+  rendreEcran(<E03FicheLogement />, { inscrit: true })
+  await screen.findByText('Avis des locataires')
+  fireEvent.changeText(screen.getByLabelText('Commentaire'), 'Bien.')
+  fireEvent.press(screen.getByText('Publier mon avis'))
+  expect(await screen.findByText(/locataire ayant un bail avec ce bailleur/)).toBeTruthy()
+})
+
 test('E06 : visite demandée sur un créneau', async () => {
   definirParametres({ logementId: 'a1b2c3d4-0000-4000-8000-000000000001', titre: 'Chambre' })
   const { api } = rendreEcran(<E06DemandeVisite />, { inscrit: true })
@@ -135,6 +156,38 @@ test('E14 : critères publiés, création puis pièce requise avant dépôt', as
   expect(await screen.findByText('À compléter')).toBeTruthy()
   fireEvent.press(screen.getByText('Déposer ma candidature'))
   expect(await screen.findByText('Ajoutez au moins une pièce justificative.')).toBeTruthy()
+})
+
+test('E01 : comparaison de 2 à 3 logements sur les champs publics (EF-24, EF-01)', async () => {
+  rendreEcran(<E01Catalogue />, { connecte: false })
+  await screen.findByText('6 logements')
+  const boutons = screen.getAllByText('Comparer')
+  fireEvent.press(boutons[0])
+  fireEvent.press(boutons[1])
+  fireEvent.press(boutons[2])
+  expect(screen.getAllByText('Comparer')[0].props.accessibilityState?.disabled ?? true).toBeTruthy()
+  fireEvent.press(screen.getByText('Voir la comparaison (3)'))
+  expect(await screen.findByText('Comparaison')).toBeTruthy()
+  expect(screen.getAllByText(/Loyer annuel/).length).toBeGreaterThan(0)
+  // EF-01 : chaque ligne est « Libellé : valeur » ; aucune ligne verrouillée (le bandeau d'inscription mentionne l'adresse).
+  expect(screen.queryByText(/^Adresse :/)).toBeNull()
+  expect(screen.queryByText(/^Caution/)).toBeNull()
+})
+
+test('E01 puis E16 : alerte créée avec les filtres, listée puis supprimée (EF-24)', async () => {
+  const { api } = rendreEcran(<E01Catalogue />, { inscrit: true })
+  await screen.findByText('6 logements')
+  fireEvent.press(screen.getByText('Créer une alerte avec ces filtres'))
+  expect(await screen.findByText(/Choisissez au moins un campus/)).toBeTruthy()
+  fireEvent.press(screen.getAllByLabelText('Studio')[0])
+  fireEvent.press(screen.getByText('Créer une alerte avec ces filtres'))
+  expect(await screen.findByText(/Alerte créée/)).toBeTruthy()
+  expect(await api.listerAlertes()).toHaveLength(1)
+
+  rendreEcran(<E16ProfilNotifications />, { api, inscrit: true })
+  expect(await screen.findByText('Mes alertes')).toBeTruthy()
+  fireEvent.press(await screen.findByLabelText(/Supprimer l’alerte/))
+  await waitFor(async () => expect(await api.listerAlertes()).toHaveLength(0))
 })
 
 test('E16 : mode économie de données et centre de notifications', async () => {

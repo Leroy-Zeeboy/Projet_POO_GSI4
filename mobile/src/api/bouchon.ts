@@ -11,6 +11,8 @@
 import type { ClientApi } from './client'
 import { ErreurApi } from './erreurs'
 import type {
+  Alerte,
+  Avis,
   Bail,
   Candidature,
   CarteInscrit,
@@ -146,6 +148,11 @@ export function creerClientBouchon(options: OptionsBouchon = {}): ClientApi & { 
   const echeanciers = new Map<string, Echeancier>()
   const incidents: Incident[] = []
   const candidatures: Candidature[] = []
+  const alertes: Alerte[] = []
+  // EF-08 : avis connus ; l'auteur reste côté serveur.
+  const avis: { avis: Avis; logementId: string; deMoi: boolean }[] = [
+    { avis: { id: 'avis-1', note: 4, commentaire: 'Studio propre, bailleur réactif.', statut: 'VISIBLE', creeLe: '2026-11-20T10:00:00Z' }, logementId: 'a1b2c3d4-0000-4000-8000-000000000002', deMoi: false },
+  ]
 
   const aujourdhui = () => aujourdhuiDouala(maintenant())
   const logementBail = logements[1]
@@ -346,6 +353,34 @@ export function creerClientBouchon(options: OptionsBouchon = {}): ClientApi & { 
     async lireLogement(id) {
       exigerInscrit()
       return { ...trouverLogement(id) }
+    },
+    async listerAvis(id) {
+      exigerInscrit()
+      trouverLogement(id)
+      const affiches = avis.filter((a) => a.logementId === id && a.avis.statut !== 'MASQUE')
+      const moyenne = affiches.length ? Math.round((affiches.reduce((s, a) => s + a.avis.note, 0) * 10) / affiches.length) / 10 : null
+      // Bouchon : le bailleur n'a qu'un logement noté, ses moyennes sont celles du logement.
+      return { avis: affiches.map((a) => ({ ...a.avis })), noteMoyenneLogement: moyenne, nombreAvisLogement: affiches.length, noteMoyenneBailleur: moyenne, nombreAvisBailleur: affiches.length }
+    },
+    async deposerAvis(id, note, commentaire) {
+      exigerInscrit()
+      trouverLogement(id)
+      // RG-17 : l'étudiant de démonstration n'a de bail qu'avec le bailleur du logement de son bail.
+      if (id !== logementBail.id) throw new ErreurApi(403, 'Seul un locataire ayant un bail avec ce bailleur peut donner son avis (RG-17).')
+      if (avis.some((a) => a.logementId === id && a.deMoi)) throw new ErreurApi(409, 'Vous avez déjà donné votre avis sur ce logement.')
+      const texte = commentaire.trim()
+      if (!Number.isInteger(note) || note < 1 || note > 5 || !texte || texte.length > 500) {
+        throw new ErreurApi(400, 'Données invalides.', { champs: { commentaire: 'Note de 1 à 5 et commentaire de 1 à 500 caractères.' } })
+      }
+      if (/(?:\d[\s.-]?){8,}/.test(texte)) throw new ErreurApi(400, 'Un avis ne peut pas contenir de numéro de téléphone.')
+      const nouvel: Avis = { id: `avis-${avis.length + 1}`, note, commentaire: texte, statut: 'VISIBLE', creeLe: maintenant().toISOString() }
+      avis.push({ avis: nouvel, logementId: id, deMoi: true })
+      return { ...nouvel }
+    },
+    async signalerAvis(avisId) {
+      const a = avis.find((x) => x.avis.id === avisId)
+      if (!a) throw introuvable()
+      a.avis.statut = 'SIGNALE'
     },
     async listerFavoris() {
       exigerInscrit()
@@ -655,6 +690,22 @@ export function creerClientBouchon(options: OptionsBouchon = {}): ClientApi & { 
     async modifierPreferencesNotifications(p) {
       preferences = JSON.parse(JSON.stringify(p)) as PreferencesNotifications
       return p
+    },
+    async listerAlertes() {
+      return alertes.map((a) => ({ ...a }))
+    },
+    async creerAlerte(d) {
+      if (!d.campus && !d.type && d.loyerMaxFcfa === undefined) throw new ErreurApi(400, 'Une alerte précise au moins un campus, un type ou un loyer maximal.')
+      if (d.loyerMaxFcfa !== undefined && (!Number.isInteger(d.loyerMaxFcfa) || d.loyerMaxFcfa < 1000)) throw new ErreurApi(400, 'Le loyer maximal est d’au moins 1 000 FCFA.')
+      if (alertes.length >= 5) throw new ErreurApi(409, 'Vous avez déjà 5 alertes. Supprimez-en une pour en créer une autre.')
+      const alerte: Alerte = { id: `alerte-${alertes.length + 1}-${Date.now()}`, campus: d.campus ?? null, type: d.type ?? null, loyerMaxFcfa: d.loyerMaxFcfa ?? null, creeLe: horodatage() }
+      alertes.push(alerte)
+      return { ...alerte }
+    },
+    async supprimerAlerte(id) {
+      const i = alertes.findIndex((a) => a.id === id)
+      if (i < 0) throw introuvable()
+      alertes.splice(i, 1)
     },
   }
 }

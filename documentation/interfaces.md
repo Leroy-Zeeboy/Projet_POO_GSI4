@@ -34,9 +34,9 @@ La colonne « Prototype » indique si l'écran existe déjà dans la maquette va
 
 | ID | Écran | Contenu et actions | États clés | Prototype | Exigences |
 | --- | --- | --- | --- | --- | --- |
-| E01 | Catalogue | Titre, filtres campus, type, budget, bascule mensuel-annuel, compteur, cartes logement | Chargement, résultats, aucun résultat avec conseil | Oui | EF-01, 17 à 19 |
+| E01 | Catalogue | Titre, filtres campus, type, budget, bascule mensuel-annuel, compteur, cartes logement ; comparaison de 2 à 3 logements (champs publics) ; « Créer une alerte avec ces filtres » (étudiant connecté) | Chargement, résultats, aucun résultat avec conseil | Oui | EF-01, 17 à 19, 24 |
 | E02 | Inscription 500 FCFA | Nom, numéro Mobile Money, opérateur ; confirmation du paiement | Saisie, en attente, échec avec réessai, confirmé avec reçu | Oui | EF-02, 03 |
-| E03 | Fiche détaillée | Galerie, équipements, adresse, caution, loyer mensuel et annuel ; actions réserver, visite, dossier | Verrouillée (visiteur), complète (inscrit), sans caution configurée | Oui | EF-21 |
+| E03 | Fiche détaillée | Galerie, équipements, adresse, caution, loyer mensuel et annuel ; actions réserver, visite, dossier ; avis des locataires (moyennes du logement et du bailleur, auteur jamais affiché, dépôt réservé au locataire du bailleur, signalement) | Verrouillée (visiteur), complète (inscrit), sans caution configurée | Oui | EF-08, 21 ; RG-17 |
 | E04 | Paiement | Montant, période (un mois ou un an) pour le loyer, opérateur, numéro payeur | En attente, confirmé, échec non encaissé | Oui | EF-30, 35, 36 |
 | E05 | Mes paiements et réservations | Liste des transactions avec référence et statut | Vide, liste | Oui | EF-38 |
 | E06 | Demande de visite | Date, créneau (4 plages) | Saisie, erreur de date | Oui | EF-25 |
@@ -49,7 +49,7 @@ La colonne « Prototype » indique si l'écran existe déjà dans la maquette va
 | E13 | Signaler un incident | Type, description, photo facultative | Saisie, envoi confirmé | Oui | EF-44 |
 | E14 | Cité universitaire | Résidence, année, chambres disponibles, critères, matricule, niveau, statut et rang indicatif | À compléter, en étude, attribuée, rejetée | Oui | EF-49 à 51 |
 | E15 | Favoris | Liste des logements marqués d'un cœur | Vide, liste | Partiel | EF-20 |
-| E16 | Profil et notifications | Informations du compte, préférences, centre de notifications | Vide, liste | Non | EF-62, 63 |
+| E16 | Profil et notifications | Informations du compte, préférences, centre de notifications, mes alertes (suppression) | Vide, liste | Non | EF-24, 62, 63 |
 
 ### 3.2 Espace bailleur
 
@@ -58,7 +58,7 @@ La colonne « Prototype » indique si l'écran existe déjà dans la maquette va
 | B01 | Création du compte | Nom, téléphone de retrait, CNI ou passeport, adresse, pièce d'identité, preuve de propriété ou mandat | Saisie, champ manquant | Oui | EF-05 |
 | B02 | Statut de vérification | Statut et message de l'administrateur ; nouvelle soumission | En attente, correction demandée, refusé, validé | Oui | EF-06 |
 | B03 | Publier un logement | Nom, loyer, caution, type, campus, une à six photos avec aperçu | Compte non validé, saisie, publié | Oui | EF-09 à 11 |
-| B04 | Mes annonces | Liste avec campus, loyer, statut | Vide, publiée, réservée, louée | Oui | EF-12 |
+| B04 | Mes annonces | Liste avec campus, loyer, statut ; dupliquer une annonce ; modifier les loyers en lot (loyer annuel recalculé) | Vide, publiée, réservée, louée | Oui | EF-12, 16 |
 | B05 | Dossiers reçus | Dossier de l'étudiant ; accepter ou refuser | À traiter, accepté, refusé | Partiel | EF-29 |
 | B06 | Visites | Demandes de visite ; confirmer, reporter, refuser | En attente, confirmée | Non | EF-26 |
 | B07 | Baux | Préparation du bail après acceptation, signature, suivi | Brouillon, à signer, signé | Partiel | EF-33, 34 |
@@ -71,7 +71,7 @@ La colonne « Prototype » indique si l'écran existe déjà dans la maquette va
 | --- | --- | --- | --- | --- | --- |
 | A01 | Validation des bailleurs | Identité, pièces reçues, mise en garde de contrôle ; valider, demander une correction, refuser | Aucun dossier, à vérifier, terminé | Oui | EF-56 |
 | A02 | Compte de collecte | Encaissements nets, soldes dus aux bailleurs, transactions détaillées | Aucune transaction, liste | Oui | EF-57 |
-| A03 | Modération | Annonces et avis signalés ; suspendre un bailleur | Vide, à modérer | Non | EF-58 |
+| A03 | Modération | Annonces et avis signalés (masquer ou conserver, tracé au journal) ; suspendre un bailleur | Vide, à modérer | Non | EF-08, 58, 60 |
 | A04 | Tableau de bord | Taux d'occupation, loyers moyens par campus, incidents ouverts, délai moyen | Chargement, données | Non | EF-59 |
 
 ### 3.4 Gestionnaire de cité

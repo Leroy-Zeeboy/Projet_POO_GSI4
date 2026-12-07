@@ -112,6 +112,9 @@ export function creerClientHttp(options: Options): ClientApi {
     listerFavoris: () => lire('/api/favoris', SANS_CACHE),
     ajouterFavori: (id) => appeler(`/api/favoris/${id}`, { methode: 'PUT' }),
     retirerFavori: (id) => appeler(`/api/favoris/${id}`, { methode: 'DELETE' }),
+    listerAvis: (id) => lire(`/api/logements/${id}/avis`, SANS_CACHE),
+    deposerAvis: (id, note, commentaire) => appeler(`/api/logements/${id}/avis`, { methode: 'POST', corps: { note, commentaire } }),
+    signalerAvis: (avisId, motif) => appeler(`/api/logements/avis/${avisId}/signalement`, { methode: 'POST', corps: { motif } }),
 
     lireProfil: () => lire('/api/comptes/etudiants/moi', SANS_CACHE),
     modifierProfil: (m) => appeler('/api/comptes/etudiants/moi', { methode: 'PUT', corps: m }),
@@ -165,5 +168,8 @@ export function creerClientHttp(options: Options): ClientApi {
     toutMarquerLu: () => appeler('/api/notifications/lecture', { methode: 'POST' }),
     lirePreferencesNotifications: () => lire('/api/notifications/preferences', SANS_CACHE),
     modifierPreferencesNotifications: (p) => appeler('/api/notifications/preferences', { methode: 'PUT', corps: p }),
+    listerAlertes: () => lire('/api/notifications/alertes', SANS_CACHE),
+    creerAlerte: (d) => appeler('/api/notifications/alertes', { methode: 'POST', corps: d }),
+    supprimerAlerte: (id) => appeler(`/api/notifications/alertes/${encodeURIComponent(id)}`, { methode: 'DELETE' }),
   }
 }

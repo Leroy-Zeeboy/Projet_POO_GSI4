@@ -6,14 +6,17 @@ import EtatChargement from '@/components/EtatChargement.vue'
 import FormulaireCompteBailleur from '@/components/FormulaireCompteBailleur.vue'
 import { useChargement } from '@/composables/useChargement'
 import { useCompteBailleur } from '@/stores/compteBailleur'
+import { useSession } from '@/stores/session'
 
 const compteBailleur = useCompteBailleur()
+const session = useSession()
 const router = useRouter()
 const { chargement, erreur, recharger } = useChargement(() => compteBailleur.charger(), () => false)
 
 async function enregistre(compte: CompteBailleur) {
   compteBailleur.definir(compte)
-  await router.push({ name: 'B02' })
+  const cible = router.resolve({ name: 'B02' }).fullPath
+  if (session.a('BAILLEUR') || (await session.devenirBailleur(cible))) await router.push(cible)
 }
 </script>
 
@@ -21,7 +24,10 @@ async function enregistre(compte: CompteBailleur) {
   <section>
     <h1>Création du compte bailleur</h1>
     <EtatChargement :chargement="chargement" :erreur="erreur" @reessayer="recharger">
-      <div v-if="compteBailleur.compte" class="carte">
+      <div v-if="session.a('ETUDIANT_INSCRIT')" class="carte" role="alert">
+        <p>Un étudiant inscrit ne peut pas ouvrir de compte bailleur. Utilisez un autre compte.</p>
+      </div>
+      <div v-else-if="compteBailleur.compte" class="carte">
         <p>Votre compte bailleur existe déjà.</p>
         <RouterLink class="bouton" :to="{ name: 'B02' }">Voir le statut de vérification</RouterLink>
       </div>

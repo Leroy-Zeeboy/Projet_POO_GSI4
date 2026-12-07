@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.unit.DataSize;
 
+import fr.logecampus.commun.argent.MontantFcfa;
 import fr.logecampus.commun.evenement.Topics;
 import fr.logecampus.logement.domaine.annonce.Annonce;
 import fr.logecampus.logement.domaine.annonce.Caracteristiques;
@@ -75,6 +76,24 @@ public class ServiceAnnonces {
             evenements.publier(Topics.ANNONCE_MODIFIEE, logementId.toString(), Evenements.Annonce1.de(annonce));
         }
         return annonce;
+    }
+
+    /** EF-16 : copie sans photos ; elle rejoint le catalogue à sa première photo, comme une nouvelle annonce. */
+    @Transactional
+    public Annonce dupliquer(UUID logementId, UUID bailleurId) {
+        Annonce modele = annonceDuBailleur(logementId, bailleurId);
+        return publier(bailleurId, modele.caracteristiques().copie());
+    }
+
+    /** EF-16 : loyers de plusieurs annonces du bailleur, tout ou rien (une seule transaction). */
+    @Transactional
+    public List<Annonce> modifierLoyers(UUID bailleurId, java.util.Map<UUID, MontantFcfa> loyers) {
+        List<Annonce> modifiees = new java.util.ArrayList<>();
+        loyers.forEach((logementId, loyer) -> {
+            Annonce annonce = annonceDuBailleur(logementId, bailleurId);
+            modifiees.add(modifier(logementId, bailleurId, annonce.caracteristiques().avecLoyer(loyer)));
+        });
+        return modifiees;
     }
 
     @Transactional

@@ -3,7 +3,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { listerCampus, rechercherCatalogue, rechercherInscrit } from '@/api/services/catalogue'
-import type { CampusResume, CartePublique, Conseil, Equipement } from '@/api/types'
+import { creerAlerte, listerAlertes, supprimerAlerte } from '@/api/services/notifications'
+import type { Alerte, CampusResume, CartePublique, Conseil, Equipement } from '@/api/types'
 import BandeauVerrouillage from '@/components/BandeauVerrouillage.vue'
 import CarteLogement from '@/components/CarteLogement.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
@@ -12,6 +13,7 @@ import { messageErreur } from '@/composables/useChargement'
 import { useFiltresCatalogue } from '@/stores/catalogue'
 import { useFavoris } from '@/stores/favoris'
 import { useSession } from '@/stores/session'
+import { formaterFcfa } from '@/utils/argent'
 import { CAMPUS, EQUIPEMENTS, TYPES_LOGEMENT, libelleCampus } from '@/utils/libelles'
 
 const TAILLE = 12
@@ -35,6 +37,56 @@ const conseils = ref<Conseil[]>([])
 const chargement = ref(true)
 const erreur = ref<string | null>(null)
 const retour = ref<string | null>(null)
+
+// EF-24 : comparaison de 2 à 3 logements, sur les seuls champs publics (EF-01).
+const MAX_COMPARAISON = 3
+const aComparer = ref<string[]>([])
+const comparaisonOuverte = ref(false)
+const comparees = computed(() => aComparer.value.map((id) => cartes.value.find((c) => c.logementId === id)).filter((c): c is CartePublique => !!c))
+
+// EF-24 : alertes sur les nouvelles annonces, à partir des filtres courants (loyer ramené au mois).
+const etudiant = computed(() => session.a('ETUDIANT') || inscrit.value)
+const alertes = ref<Alerte[]>([])
+const retourAlerte = ref<{ type: 'succes' | 'erreur'; message: string } | null>(null)
+
+function libelleAlerte(a: Alerte): string {
+  const parties = [a.campus ? libelleCampus(a.campus) : null, a.type ? TYPES_LOGEMENT[a.type] : null, a.loyerMaxFcfa ? `jusqu’à ${formaterFcfa(a.loyerMaxFcfa)} / mois` : null]
+  return parties.filter(Boolean).join(' · ')
+}
+
+async function chargerAlertes() {
+  if (!etudiant.value) return
+  try {
+    alertes.value = await listerAlertes()
+  } catch {
+    alertes.value = []
+  }
+}
+
+async function alerter() {
+  const loyerMax = filtres.budgetMax ? (filtres.annuel ? Math.floor(filtres.budgetMax / 12) : filtres.budgetMax) : undefined
+  if (!filtres.campus && !filtres.type && !loyerMax) {
+    retourAlerte.value = { type: 'erreur', message: 'Choisissez au moins un campus, un type ou un budget pour créer une alerte.' }
+    return
+  }
+  try {
+    await creerAlerte({ campus: filtres.campus || undefined, type: filtres.type || undefined, loyerMaxFcfa: loyerMax })
+    retourAlerte.value = { type: 'succes', message: 'Alerte créée : vous serez prévenu des nouvelles annonces correspondantes.' }
+    await chargerAlertes()
+  } catch (e) {
+    retourAlerte.value = { type: 'erreur', message: messageErreur(e) }
+  }
+}
+
+async function retirerAlerte(a: Alerte) {
+  try {
+    await supprimerAlerte(a.id)
+    retourAlerte.value = { type: 'succes', message: 'Alerte supprimée.' }
+    await chargerAlertes()
+  } catch (e) {
+    retourAlerte.value = { type: 'erreur', message: messageErreur(e) }
+  }
+}
 
 const titre = computed(() => (filtres.campus ? `Logements près de ${libelleCampus(filtres.campus)}` : 'Logements près des campus'))
 const compteur = computed(() => `${total.value} ${total.value > 1 ? 'logements trouvés' : 'logement trouvé'}`)
@@ -86,6 +138,7 @@ async function basculerFavori(id: string) {
 watch(() => [filtres.campus, filtres.type, filtres.periode, filtres.disponible, filtres.tri, equipements.value.length], relancer)
 
 onMounted(async () => {
+  void chargerAlertes()
   void chercher()
   listerCampus().then((liste) => (campus.value = liste)).catch(() => undefined)
   if (inscrit.value && !favoris.charge) favoris.charger().catch(() => undefined)
@@ -146,8 +199,46 @@ onMounted(async () => {
       </fieldset>
     </form>
 
+    <div v-if="etudiant" class="alertes">
+      <button type="button" class="bouton-discret" data-action="creer-alerte" @click="alerter">Créer une alerte avec ces filtres</button>
+      <MessageRetour v-if="retourAlerte" :type="retourAlerte.type" :message="retourAlerte.message" />
+      <ul v-if="alertes.length" class="liste-alertes" aria-label="Mes alertes">
+        <li v-for="a in alertes" :key="a.id">
+          <span>{{ libelleAlerte(a) }}</span>
+          <button type="button" class="bouton-discret" data-action="supprimer-alerte" :aria-label="`Supprimer l’alerte ${libelleAlerte(a)}`" @click="retirerAlerte(a)">Supprimer</button>
+        </li>
+      </ul>
+    </div>
+
     <MessageRetour type="erreur" :message="retour" />
     <p class="compteur" role="status" aria-live="polite">{{ chargement ? '' : compteur }}</p>
+
+    <div v-if="aComparer.length >= 2" class="barre-comparaison">
+      <span>{{ aComparer.length }} logements sélectionnés (3 au plus)</span>
+      <button type="button" class="bouton" data-action="comparer" @click="comparaisonOuverte = true">Comparer</button>
+      <button type="button" class="bouton-discret" @click="aComparer = []; comparaisonOuverte = false">Effacer</button>
+    </div>
+    <section v-if="comparaisonOuverte && comparees.length >= 2" class="carte comparaison" aria-labelledby="titre-comparaison">
+      <h2 id="titre-comparaison">Comparaison</h2>
+      <div class="defilement">
+        <table data-tableau="comparaison" tabindex="0" @keydown.esc="comparaisonOuverte = false">
+          <thead>
+            <tr><th scope="col">Critère</th><th v-for="c in comparees" :key="c.logementId" scope="col">{{ c.titre }}</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Campus</th><td v-for="c in comparees" :key="c.logementId">{{ libelleCampus(c.campus) }}</td></tr>
+            <tr><th scope="row">Type</th><td v-for="c in comparees" :key="c.logementId">{{ TYPES_LOGEMENT[c.type] ?? c.type }}</td></tr>
+            <tr><th scope="row">Distance</th><td v-for="c in comparees" :key="c.logementId">{{ c.distanceMinutes }} min</td></tr>
+            <tr><th scope="row">Loyer mensuel</th><td v-for="c in comparees" :key="c.logementId">{{ formaterFcfa(c.loyerMensuelFcfa) }}</td></tr>
+            <tr><th scope="row">Loyer annuel</th><td v-for="c in comparees" :key="c.logementId">{{ formaterFcfa(c.loyerAnnuelFcfa) }}</td></tr>
+            <tr><th scope="row">Vérifié</th><td v-for="c in comparees" :key="c.logementId">{{ c.verifie ? 'Oui' : 'Non' }}</td></tr>
+            <tr><th scope="row">Visite</th><td v-for="c in comparees" :key="c.logementId">{{ c.visiteDisponible ? 'Disponible' : 'Non' }}</td></tr>
+            <tr><th scope="row">Places restantes</th><td v-for="c in comparees" :key="c.logementId">{{ c.placesRestantes }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="bouton-discret" @click="comparaisonOuverte = false">Fermer la comparaison</button>
+    </section>
 
     <EtatChargement :chargement="chargement" :erreur="erreur" :vide="cartes.length === 0" @reessayer="chercher()">
       <template #vide>
@@ -173,6 +264,10 @@ onMounted(async () => {
           @basculer-favori="basculerFavori(carte.logementId)"
         >
           <p class="campus">{{ libelleCampus(carte.campus) }}</p>
+          <label class="case">
+            <input v-model="aComparer" data-comparer type="checkbox" :value="carte.logementId" :disabled="!aComparer.includes(carte.logementId) && aComparer.length >= MAX_COMPARAISON" />
+            Comparer
+          </label>
           <RouterLink class="bouton" :to="{ name: 'E03', params: { logementId: carte.logementId } }" :aria-label="`Voir les infos : ${carte.titre}`">Voir les infos</RouterLink>
         </CarteLogement>
       </div>
@@ -192,4 +287,13 @@ onMounted(async () => {
 .equipements label { flex-direction: row; font-weight: 400; }
 .compteur { font-weight: 600; min-height: 1.2em; }
 .campus { opacity: 0.8; margin: 0 0 8px; }
+.case { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.alertes { display: grid; gap: 8px; margin-bottom: 12px; }
+.liste-alertes { list-style: none; padding: 0; display: grid; gap: 4px; }
+.liste-alertes li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.barre-comparaison { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.comparaison { margin: 12px 0; }
+.defilement { overflow-x: auto; }
+.comparaison table { border-collapse: collapse; width: 100%; }
+.comparaison th, .comparaison td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--bordure, #d5e6db); }
 </style>

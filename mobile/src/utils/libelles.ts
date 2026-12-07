@@ -98,6 +98,7 @@ export const LIBELLES_NOTIFICATION: Partial<Record<TypeNotification, string>> = 
   RESERVATION: 'Réservations',
   BAIL: 'Bail',
   LOYER: 'Loyers',
+  ALERTE: 'Alertes nouvelles annonces',
   INCIDENT: 'Incidents',
   CITE: 'Cité universitaire',
 }

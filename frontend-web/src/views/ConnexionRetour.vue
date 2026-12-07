@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { lireSuite } from '@/api/auth'
 import { useSession } from '@/stores/session'
 
 const route = useRoute()
@@ -12,7 +13,7 @@ const erreur = ref<string | null>(null)
 onMounted(async () => {
   try {
     await session.terminerConnexion(String(route.query.code ?? ''), String(route.query.state ?? ''))
-    await router.replace('/')
+    await router.replace(lireSuite())
   } catch (e) {
     erreur.value = e instanceof Error ? e.message : 'Connexion impossible.'
   }

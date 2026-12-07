@@ -109,6 +109,59 @@ class ParcoursLogementsTest extends TestIntegration {
     }
 
     @Test
+    void duplication_d_une_annonce_sans_ses_photos() throws Exception {
+        String id = publier();
+
+        // EF-16 : la copie reprend les caractéristiques ; elle n'apparaît au catalogue qu'avec sa première photo.
+        mvc.perform(post("/api/logements/{id}/duplication", id).with(utilisateur(bailleur, "BAILLEUR")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.titre").value("Studio Ngoa-Ekellé (copie)"))
+                .andExpect(jsonPath("$.loyerMensuelFcfa").value(25000))
+                .andExpect(jsonPath("$.cautionFcfa").value(50000))
+                .andExpect(jsonPath("$.photos.length()").value(0));
+        mvc.perform(get("/api/logements/miens").with(utilisateur(bailleur, "BAILLEUR")))
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mvc.perform(post("/api/logements/{id}/duplication", id).with(utilisateur(UUID.randomUUID(), "BAILLEUR")))
+                .andExpect(status().isForbidden());
+        when(verificationBailleur.peutPublier(bailleur)).thenReturn(false);
+        mvc.perform(post("/api/logements/{id}/duplication", id).with(utilisateur(bailleur, "BAILLEUR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void mise_a_jour_des_loyers_en_lot_tout_ou_rien() throws Exception {
+        String a = publier();
+        String b = publier();
+        mvc.perform(photo(a, JPEG)).andExpect(status().isCreated());
+
+        // EF-16 : plusieurs loyers d'un coup ; loyer annuel recalculé (× 12).
+        mvc.perform(post("/api/logements/loyers").with(utilisateur(bailleur, "BAILLEUR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"loyers":[{"logementId":"%s","loyerMensuelFcfa":27000},
+                                           {"logementId":"%s","loyerMensuelFcfa":28000}]}""".formatted(a, b)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].loyerMensuelFcfa").value(27000))
+                .andExpect(jsonPath("$[1].loyerAnnuelFcfa").value(336000));
+        verify(evenements).publier(eq(Topics.ANNONCE_MODIFIEE), eq(a), any());
+
+        // Une annonce d'un autre bailleur ou un loyer trop bas : rien n'est modifié.
+        String autre = UUID.randomUUID().toString();
+        mvc.perform(post("/api/logements/loyers").with(utilisateur(bailleur, "BAILLEUR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"loyers":[{"logementId":"%s","loyerMensuelFcfa":30000},
+                                           {"logementId":"%s","loyerMensuelFcfa":30000}]}""".formatted(a, autre)))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/logements/loyers").with(utilisateur(bailleur, "BAILLEUR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"loyers":[{"logementId":"%s","loyerMensuelFcfa":500}]}""".formatted(a)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/logements/{id}", a).with(utilisateur(bailleur, "BAILLEUR")))
+                .andExpect(jsonPath("$.loyerMensuelFcfa").value(27000));
+    }
+
+    @Test
     void l_annonce_suit_reservation_annulation_bail_et_fin_de_bail() throws Exception {
         String id = publier();
         String bail = UUID.randomUUID().toString();

@@ -1,10 +1,11 @@
-// E03 — Fiche détaillée (EF-21, RG-01, RG-02, RG-05).
+// E03 — Fiche détaillée (EF-08, EF-21, RG-01, RG-02, RG-05, RG-17).
 // Verrouillée pour le visiteur (carte publique + bandeau) ; complète pour l'inscrit.
 // Sans caution configurée, la réservation en ligne n'est pas proposée. Aucun contact du bailleur.
 import { useState } from 'react'
 import { Image, ScrollView, Text, View } from 'react-native'
 import { messageErreur } from '../api/erreurs'
 import type { LogementDetail } from '../api/types'
+import AvisLogement from '../components/AvisLogement'
 import BandeauVerrouillage from '../components/BandeauVerrouillage'
 import Bouton from '../components/Bouton'
 import CarteLogement from '../components/CarteLogement'
@@ -99,6 +100,7 @@ function FicheComplete({ logementId }: { logementId: string }) {
       ) : null}
       <Bouton libelle="Déposer un dossier" variante="secondaire" onPress={() => nav.navigate('E08', { logementId: l.id, titre: l.titre })} />
       <RappelSansContact />
+      <AvisLogement logementId={l.id} />
     </View>
   )
 }

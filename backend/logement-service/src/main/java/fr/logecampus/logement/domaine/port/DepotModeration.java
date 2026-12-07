@@ -28,7 +28,7 @@ public interface DepotModeration {
     List<EntreeAudit> journal(int page, int taille);
 
     /** Baux connus par les événements bail.signe : bail.termine ne porte que l'identifiant du bail. */
-    void memoriserBail(UUID bailId, UUID logementId);
+    void memoriserBail(UUID bailId, UUID logementId, UUID etudiantId, UUID bailleurId);
 
     Optional<UUID> logementDuBail(UUID bailId);
 }

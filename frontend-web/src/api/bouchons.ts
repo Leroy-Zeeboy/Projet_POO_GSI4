@@ -9,7 +9,9 @@
  */
 import type { ReponseBrute, Transport } from './client'
 import type {
+  Alerte,
   AnnonceSignalee,
+  Avis,
   Bail,
   CartePublique,
   CompteBailleur,
@@ -39,6 +41,16 @@ const CODE_OTP_BOUCHON = '123456'
 interface LogementStocke {
   detail: LogementDetail
   bailleurId: string
+}
+
+/** L'auteur et le bailleur restent côté serveur ; seuls les champs d'Avis sont renvoyés. */
+interface AvisStocke {
+  avis: Avis
+  logementId: string
+  bailleurId: string
+  auteur: 'DEMO' | 'AUTRE'
+  motifSignalement?: string
+  signaleLe?: string
 }
 
 interface PaiementStocke {
@@ -73,6 +85,8 @@ interface Etat {
   transactions: Transaction[]
   incidents: Incident[]
   signalees: AnnonceSignalee[]
+  avis: AvisStocke[]
+  alertes: Alerte[]
   otps: Map<string, number>
   compteur: number
 }
@@ -287,6 +301,11 @@ function etatInitial(): Etat {
         dateSignalement: '2026-12-04T18:00:00Z',
         historique: [{ statut: 'RECU', date: '2026-12-04T18:00:00Z' }, { statut: 'PLANIFIE', date: '2026-12-05T09:00:00Z', commentaire: 'Électricien prévu demain matin.' }],
       },
+    ],
+    alertes: [],
+    avis: [
+      { avis: { id: 'avis-1', note: 4, commentaire: 'Studio propre et calme, bailleur réactif.', statut: 'VISIBLE', creeLe: '2026-11-20T10:00:00Z' }, logementId: l1.id, bailleurId: BAILLEUR_DEMO, auteur: 'AUTRE' },
+      { avis: { id: 'avis-2', note: 1, commentaire: 'Le bailleur est un voleur.', statut: 'SIGNALE', creeLe: '2026-11-28T10:00:00Z' }, logementId: logements[5].detail.id, bailleurId: AUTRE_BAILLEUR, auteur: 'AUTRE', motifSignalement: 'Propos insultants', signaleLe: '2026-11-29T08:00:00Z' },
     ],
     signalees: [
       {
@@ -510,6 +529,91 @@ const routes: [string, RegExp, Gestionnaire][] = [
   ['GET', /^\/api\/logements\/miens$/, ({ requete }) => {
     const statut = requete.get('statut')
     return ok(etat.logements.filter((l) => l.bailleurId === BAILLEUR_DEMO && (!statut || l.detail.statut === statut)).map((l) => resume(l.detail)))
+  }],
+  ['POST', /^\/api\/logements\/loyers$/, ({ corps }) => {
+    const { loyers } = corps as { loyers: { logementId: string; loyerMensuelFcfa: number }[] }
+    if (!loyers?.length || loyers.some((l) => !Number.isInteger(l.loyerMensuelFcfa) || l.loyerMensuelFcfa < 1000)) {
+      return invalide({ loyers: 'Chaque loyer mensuel est d’au moins 1 000 FCFA.' })
+    }
+    const cibles = loyers.map((l) => trouverLogement(l.logementId))
+    if (cibles.some((l) => !l || l.bailleurId !== BAILLEUR_DEMO)) return probleme(404, 'Logement introuvable.')
+    return ok(cibles.map((l, i) => {
+      l!.detail.loyerMensuelFcfa = loyers[i].loyerMensuelFcfa
+      l!.detail.loyerAnnuelFcfa = loyers[i].loyerMensuelFcfa * 12
+      return resume(l!.detail)
+    }))
+  }],
+  ['POST', /^\/api\/logements\/([^/]+)\/duplication$/, ({ params }) => {
+    if (etat.compteBailleur?.statut !== 'VALIDE') return probleme(403, 'Votre compte doit être validé avant de publier (RG-03).')
+    const modele = trouverLogement(params[0])
+    if (!modele || modele.bailleurId !== BAILLEUR_DEMO) return probleme(404, 'Logement introuvable.')
+    const copie = { ...modele, detail: { ...modele.detail, id: id(0x40), titre: `${modele.detail.titre} (copie)`, statut: 'PUBLIEE' as const, photos: [], vignette: null, placesRestantes: modele.detail.placesRestantes } }
+    etat.logements.push(copie)
+    return ok(copie.detail, 201)
+  }],
+  // notification-service : alertes (EF-24)
+  ['GET', /^\/api\/notifications\/alertes$/, () => ok(etat.alertes)],
+  ['POST', /^\/api\/notifications\/alertes$/, ({ corps }) => {
+    const d = corps as { campus?: string; type?: Alerte['type']; loyerMaxFcfa?: number }
+    if (!d.campus && !d.type && d.loyerMaxFcfa === undefined) return probleme(400, 'Une alerte précise au moins un campus, un type ou un loyer maximal.')
+    if (d.loyerMaxFcfa !== undefined && (!Number.isInteger(d.loyerMaxFcfa) || d.loyerMaxFcfa < 1000)) return invalide({ loyerMaxFcfa: 'Le loyer maximal est d’au moins 1 000 FCFA.' })
+    if (etat.alertes.length >= 5) return probleme(409, 'Vous avez déjà 5 alertes. Supprimez-en une pour en créer une autre.')
+    const alerte: Alerte = { id: id(0xa2), campus: d.campus ?? null, type: d.type ?? null, loyerMaxFcfa: d.loyerMaxFcfa ?? null, creeLe: maintenant() }
+    etat.alertes.push(alerte)
+    return ok(alerte, 201)
+  }],
+  ['DELETE', /^\/api\/notifications\/alertes\/([^/]+)$/, ({ params }) => {
+    const avant = etat.alertes.length
+    etat.alertes = etat.alertes.filter((a) => a.id !== params[0])
+    return etat.alertes.length < avant ? ok(undefined, 204) : probleme(404, 'Alerte introuvable.')
+  }],
+  ['GET', /^\/api\/logements\/avis\/signales$/, () =>
+    ok(etat.avis.filter((a) => a.avis.statut === 'SIGNALE').map((a) => ({
+      id: a.avis.id, logementId: a.logementId, titreLogement: trouverLogement(a.logementId)?.detail.titre ?? '',
+      note: a.avis.note, commentaire: a.avis.commentaire, motifSignalement: a.motifSignalement ?? '', signaleLe: a.signaleLe ?? a.avis.creeLe,
+    })))],
+  ['POST', /^\/api\/logements\/avis\/([^/]+)\/moderation$/, ({ params, corps }) => {
+    const a = etat.avis.find((x) => x.avis.id === params[0])
+    if (!a) return probleme(404, 'Avis introuvable.')
+    if (a.avis.statut !== 'SIGNALE') return probleme(409, 'Seul un avis signalé peut être modéré.')
+    a.avis.statut = (corps as { decision: string }).decision === 'MASQUER' ? 'MASQUE' : 'VISIBLE'
+    return ok(a.avis)
+  }],
+  ['POST', /^\/api\/logements\/avis\/([^/]+)\/signalement$/, ({ params, corps }) => {
+    const a = etat.avis.find((x) => x.avis.id === params[0])
+    if (!a) return probleme(404, 'Avis introuvable.')
+    if (a.avis.statut === 'MASQUE') return probleme(409, 'Cet avis est déjà masqué.')
+    Object.assign(a, { motifSignalement: (corps as { motif: string }).motif, signaleLe: maintenant() })
+    a.avis.statut = 'SIGNALE'
+    return ok(undefined, 204)
+  }],
+  ['GET', /^\/api\/logements\/([^/]+)\/avis$/, ({ params }) => {
+    const l = trouverLogement(params[0])
+    if (!l) return probleme(404, 'Logement introuvable.')
+    const affiches = (filtre: (a: AvisStocke) => boolean) => etat.avis.filter((a) => a.avis.statut !== 'MASQUE' && filtre(a))
+    const moyenne = (liste: AvisStocke[]) => (liste.length ? Math.round((liste.reduce((s, a) => s + a.avis.note, 0) * 10) / liste.length) / 10 : null)
+    const duLogement = affiches((a) => a.logementId === l.detail.id)
+    const duBailleur = affiches((a) => a.bailleurId === l.bailleurId)
+    return ok({
+      avis: [...duLogement].sort((x, y) => y.avis.creeLe.localeCompare(x.avis.creeLe)).map((a) => a.avis),
+      noteMoyenneLogement: moyenne(duLogement), nombreAvisLogement: duLogement.length,
+      noteMoyenneBailleur: moyenne(duBailleur), nombreAvisBailleur: duBailleur.length,
+    })
+  }],
+  ['POST', /^\/api\/logements\/([^/]+)\/avis$/, ({ params, corps }) => {
+    const l = trouverLogement(params[0])
+    if (!l) return probleme(404, 'Logement introuvable.')
+    // RG-17 : l'étudiant de démonstration a un bail avec BAILLEUR_DEMO seulement.
+    if (l.bailleurId !== BAILLEUR_DEMO) return probleme(403, 'Seul un locataire ayant un bail avec ce bailleur peut donner son avis (RG-17).')
+    if (etat.avis.some((a) => a.logementId === l.detail.id && a.auteur === 'DEMO')) return probleme(409, 'Vous avez déjà donné votre avis sur ce logement.')
+    const { note, commentaire } = corps as { note: number; commentaire: string }
+    if (!Number.isInteger(note) || note < 1 || note > 5) return invalide({ note: 'La note va de 1 à 5.' })
+    const texte = String(commentaire ?? '').trim()
+    if (!texte || texte.length > 500) return invalide({ commentaire: 'Le commentaire compte de 1 à 500 caractères.' })
+    if (/(?:\d[\s.-]?){8,}/.test(texte)) return probleme(400, 'Un avis ne peut pas contenir de numéro de téléphone.')
+    const nouvel: Avis = { id: id(0xa1), note, commentaire: texte, statut: 'VISIBLE', creeLe: maintenant() }
+    etat.avis.push({ avis: nouvel, logementId: l.detail.id, bailleurId: l.bailleurId, auteur: 'DEMO' })
+    return ok(nouvel, 201)
   }],
   ['GET', /^\/api\/logements\/signalees$/, () => ok(etat.signalees)],
   ['GET', /^\/api\/logements\/stats$/, () => {

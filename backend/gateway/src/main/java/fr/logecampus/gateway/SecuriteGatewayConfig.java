@@ -54,7 +54,9 @@ public class SecuriteGatewayConfig {
                         .pathMatchers(HttpMethod.GET, "/api/catalogue/**").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/paiements/callback/*").permitAll()
                         .pathMatchers("/api/favoris/**").hasRole(ETUDIANT_INSCRIT)
-                        .pathMatchers("/api/logements/**").hasAnyRole(ETUDIANT_INSCRIT, BAILLEUR)
+                        // ADMIN : modération, avis signalés, audit et indicateurs (A03, A04) ; chaque service filtre ensuite.
+                        .pathMatchers("/api/logements/**").hasAnyRole(ETUDIANT_INSCRIT, BAILLEUR, ADMIN)
+                        .pathMatchers("/api/baux/stats").hasRole(ADMIN)
                         .pathMatchers("/api/visites/**", "/api/dossiers/**", "/api/reservations/**", "/api/baux/**")
                                 .hasAnyRole(ETUDIANT_INSCRIT, BAILLEUR)
                         .pathMatchers("/api/soldes/collecte/**").hasRole(ADMIN)

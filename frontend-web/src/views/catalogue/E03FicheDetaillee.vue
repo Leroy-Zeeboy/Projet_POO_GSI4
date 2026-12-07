@@ -9,6 +9,7 @@ import { lireLogement } from '@/api/services/logements'
 import type { CartePublique, Creneau, LogementDetail } from '@/api/types'
 import BandeauVerrouillage from '@/components/BandeauVerrouillage.vue'
 import ChampFormulaire from '@/components/ChampFormulaire.vue'
+import AvisLogement from '@/components/AvisLogement.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 import FenetreFlux, { type EtatFlux } from '@/components/FenetreFlux.vue'
 import MessageRetour from '@/components/MessageRetour.vue'
@@ -164,6 +165,7 @@ function fermer(flux: typeof visite | typeof dossier) {
           <button type="button" class="bouton-discret" @click="dossier.ouverte = true">Déposer un dossier</button>
         </div>
         <p class="rappel-contact">Aucun appel ni échange direct : tout passe par LogeCampus.</p>
+        <AvisLogement v-if="accesComplet" :logement-id="logementId" :peut-deposer="inscrit" :peut-signaler="accesComplet" />
       </article>
     </EtatChargement>
 

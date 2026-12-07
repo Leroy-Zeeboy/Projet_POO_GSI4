@@ -444,6 +444,50 @@ export interface IndicateursIncidents {
 
 // ---------- modération et statistiques (contrats provisoires, voir rapport) ----------
 
+/** EF-24 : alerte sur les nouvelles annonces ; au moins un critère. Loyer en FCFA par mois. */
+export interface DemandeAlerte {
+  campus?: string
+  type?: TypeLogement
+  loyerMaxFcfa?: number
+}
+
+export interface Alerte {
+  id: string
+  campus: string | null
+  type: TypeLogement | null
+  loyerMaxFcfa: number | null
+  creeLe: string
+}
+
+/** EF-08 : l'auteur d'un avis n'est jamais exposé. */
+export type StatutAvis = 'VISIBLE' | 'SIGNALE' | 'MASQUE'
+
+export interface Avis {
+  id: string
+  note: number
+  commentaire: string
+  statut: StatutAvis
+  creeLe: string
+}
+
+export interface SyntheseAvis {
+  avis: Avis[]
+  noteMoyenneLogement: number | null
+  nombreAvisLogement: number
+  noteMoyenneBailleur: number | null
+  nombreAvisBailleur: number
+}
+
+export interface AvisSignale {
+  id: string
+  logementId: string
+  titreLogement: string
+  note: number
+  commentaire: string
+  motifSignalement: string
+  signaleLe: string
+}
+
 export interface AnnonceSignalee {
   logementId: string
   titre: string

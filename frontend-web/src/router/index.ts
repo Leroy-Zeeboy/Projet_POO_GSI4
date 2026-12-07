@@ -47,7 +47,7 @@ const router = createRouter({
         ],
       },
       children: [
-        { path: 'b01', name: 'B01', component: () => import('@/views/bailleur/B01CreationDuCompte.vue'), meta: { titre: 'Création du compte' } },
+        { path: 'b01', name: 'B01', component: () => import('@/views/bailleur/B01CreationDuCompte.vue'), meta: { titre: 'Création du compte', roles: ['ETUDIANT'] } },
         { path: 'b02', name: 'B02', component: () => import('@/views/bailleur/B02StatutDeVerification.vue'), meta: { titre: 'Statut de vérification' } },
         { path: 'b03', name: 'B03', component: () => import('@/views/bailleur/B03PublierUnLogement.vue'), meta: { titre: 'Publier un logement' } },
         { path: 'b04', name: 'B04', component: () => import('@/views/bailleur/B04MesAnnonces.vue'), meta: { titre: 'Mes annonces' } },

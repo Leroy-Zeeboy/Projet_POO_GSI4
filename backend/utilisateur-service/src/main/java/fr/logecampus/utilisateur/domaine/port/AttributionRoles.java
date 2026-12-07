@@ -6,4 +6,7 @@ import java.util.UUID;
 public interface AttributionRoles {
 
     void attribuerEtudiantInscrit(UUID etudiantId);
+
+    /** EF-05 : le dépôt du dossier bailleur remplace le rôle ETUDIANT par BAILLEUR. */
+    void devenirBailleur(UUID utilisateurId);
 }

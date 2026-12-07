@@ -77,9 +77,11 @@ class DepotModerationJdbc implements DepotModeration {
     }
 
     @Override
-    public void memoriserBail(UUID bailId, UUID logementId) {
-        jdbc.sql("INSERT INTO bail_connu (bail_id, logement_id) VALUES (?, ?) ON CONFLICT DO NOTHING")
-                .params(bailId, logementId).update();
+    public void memoriserBail(UUID bailId, UUID logementId, UUID etudiantId, UUID bailleurId) {
+        jdbc.sql("""
+                INSERT INTO bail_connu (bail_id, logement_id, etudiant_id, bailleur_id) VALUES (?, ?, ?, ?)
+                ON CONFLICT DO NOTHING""")
+                .params(bailId, logementId, etudiantId, bailleurId).update();
     }
 
     @Override

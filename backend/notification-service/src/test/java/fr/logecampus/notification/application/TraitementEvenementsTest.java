@@ -14,8 +14,10 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import fr.logecampus.notification.domaine.Alerte;
 import fr.logecampus.notification.domaine.Canal;
 import fr.logecampus.notification.domaine.CentreNotifications;
+import fr.logecampus.notification.domaine.DepotAlertes;
 import fr.logecampus.notification.domaine.DepotPreferences;
 import fr.logecampus.notification.domaine.EvenementsTraites;
 import fr.logecampus.notification.domaine.MessageAEnvoyer;
@@ -30,6 +32,7 @@ class TraitementEvenementsTest {
     private final Map<String, Notification> centre = new HashMap<>();
     private final Map<String, Preferences> preferences = new HashMap<>();
     private final List<MessageAEnvoyer> file = new ArrayList<>();
+    private final List<Alerte> alertes = new ArrayList<>();
 
     private final TraitementEvenements traitement = new TraitementEvenements(
             new EvenementsTraites() {
@@ -76,6 +79,27 @@ class TraitementEvenementsTest {
                 }
             },
             file::add,
+            new DepotAlertes() {
+                @Override
+                public void enregistrer(Alerte alerte) {
+                    alertes.add(alerte);
+                }
+
+                @Override
+                public List<Alerte> deLEtudiant(String etudiantId) {
+                    return alertes.stream().filter(a -> a.etudiantId().equals(etudiantId)).toList();
+                }
+
+                @Override
+                public boolean supprimer(String etudiantId, String alerteId) {
+                    return alertes.removeIf(a -> a.id().equals(alerteId) && a.etudiantId().equals(etudiantId));
+                }
+
+                @Override
+                public List<Alerte> toutes() {
+                    return List.copyOf(alertes);
+                }
+            },
             Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC));
 
     @Test
@@ -113,5 +137,23 @@ class TraitementEvenementsTest {
 
         assertThat(centre).isEmpty();
         assertThat(traites).contains("ev-3");
+    }
+
+    @Test
+    void une_annonce_publiee_previent_les_etudiants_dont_l_alerte_correspond() {
+        Instant t0 = Instant.parse("2026-12-03T09:00:00Z");
+        alertes.add(Alerte.creer("a-1", "e-1", "SOA", null, 35000L, t0));
+        alertes.add(Alerte.creer("a-2", "e-1", "SOA", "STUDIO", null, t0));
+        alertes.add(Alerte.creer("a-3", "e-2", "DOUALA", null, null, t0));
+
+        traitement.traiter("ev-4", "annonce.publiee", Map.of("logementId", "l-1", "titre", "Studio Soa Centre",
+                "campus", "SOA", "type", "STUDIO", "loyerMensuelFcfa", 30000));
+
+        // EF-24 : une seule notification par étudiant, même si plusieurs de ses alertes correspondent.
+        assertThat(centre.values()).singleElement().satisfies(n -> {
+            assertThat(n.destinataireId()).isEqualTo("e-1");
+            assertThat(n.type()).isEqualTo(TypeNotification.ALERTE);
+            assertThat(n.message()).contains("Studio Soa Centre").contains("30 000 FCFA");
+        });
     }
 }

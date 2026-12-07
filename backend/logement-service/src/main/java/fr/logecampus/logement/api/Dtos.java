@@ -25,6 +25,13 @@ final class Dtos {
     private Dtos() {
     }
 
+    /** EF-16 : 1 à 50 annonces par lot. */
+    record DemandeLoyersEnLot(@NotNull @Size(min = 1, max = 50) List<@NotNull @jakarta.validation.Valid LoyerAnnonce> loyers) {
+    }
+
+    record LoyerAnnonce(@NotNull UUID logementId, @NotNull @Min(1000) Long loyerMensuelFcfa) {
+    }
+
     record DemandeLogement(
             @NotBlank @Size(min = 3, max = 120) String titre,
             @NotNull TypeLogement type,

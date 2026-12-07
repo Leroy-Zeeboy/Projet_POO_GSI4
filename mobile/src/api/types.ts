@@ -4,6 +4,23 @@
 
 // --- recherche-service ---
 export type CodeCampus = string
+
+/** EF-08 : avis d'un locataire ; l'auteur n'est jamais exposé. */
+export interface Avis {
+  id: string
+  note: number
+  commentaire: string
+  statut: 'VISIBLE' | 'SIGNALE' | 'MASQUE'
+  creeLe: string
+}
+
+export interface SyntheseAvis {
+  avis: Avis[]
+  noteMoyenneLogement: number | null
+  nombreAvisLogement: number
+  noteMoyenneBailleur: number | null
+  nombreAvisBailleur: number
+}
 export type TypeLogement = 'CHAMBRE' | 'STUDIO' | 'APPARTEMENT' | 'MINI_CITE'
 export type Equipement =
   | 'EAU_INCLUSE'
@@ -307,7 +324,11 @@ export type TypeNotification =
   | 'RETRAIT'
   | 'INCIDENT'
   | 'CITE'
+  | 'ALERTE'
 export type Canal = 'SMS' | 'EMAIL' | 'PUSH'
+/** EF-24 : alerte sur les nouvelles annonces ; au moins un critère ; loyer en FCFA par mois. */
+export type DemandeAlerte = { campus?: string; type?: TypeLogement; loyerMaxFcfa?: number }
+export type Alerte = { id: string; campus: string | null; type: TypeLogement | null; loyerMaxFcfa: number | null; creeLe: string }
 export type Notification = { id: string; type: TypeNotification; titre: string; message: string; date: string; lue: boolean }
 /** Un type absent garde tous ses canaux ; une liste vide les coupe. */
 export type PreferencesNotifications = { preferences: { type: TypeNotification; canaux: Canal[] }[] }

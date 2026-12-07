@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { bouchonCompteBailleur } from '@/api/bouchons'
 import router from '@/router'
+import { useSession } from '@/stores/session'
 import { choisirFichiers, image, monter, pdf } from '@/tests/outils'
 import B01 from '../bailleur/B01CreationDuCompte.vue'
 import B02 from '../bailleur/B02StatutDeVerification.vue'
@@ -32,6 +33,29 @@ describe('B01 — création du compte (EF-05)', () => {
     await vue.get('form').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('B02')
+  })
+})
+
+describe('B01 — un nouvel utilisateur devient bailleur (EF-05)', () => {
+  it('ouvre B01 à un compte ETUDIANT puis bascule la session en BAILLEUR', async () => {
+    const vue = await monter(B01, { roles: ['ETUDIANT'], chemin: '/bailleur/b01' })
+    expect(router.currentRoute.value.name).toBe('B01')
+    await vue.get('#nomComplet').setValue('Jean Ndjock')
+    await vue.get('#telephoneRetrait').setValue('677123456')
+    await vue.get('#numeroPiece').setValue('123456789')
+    await vue.get('#adresse').setValue('Mvog-Mbi, Yaoundé')
+    await choisirFichiers(vue, '#pieceIdentite', [pdf()])
+    await choisirFichiers(vue, '#preuvePropriete', [image()])
+    await vue.get('form').trigger('submit')
+    await flushPromises()
+    expect(useSession().roles).toEqual(['BAILLEUR'])
+    expect(router.currentRoute.value.name).toBe('B02')
+  })
+
+  it('refuse un étudiant déjà inscrit', async () => {
+    const vue = await monter(B01, { roles: ['ETUDIANT', 'ETUDIANT_INSCRIT'], chemin: '/bailleur/b01' })
+    expect(vue.text()).toContain('Un étudiant inscrit ne peut pas ouvrir de compte bailleur')
+    expect(vue.find('form').exists()).toBe(false)
   })
 })
 

@@ -39,7 +39,7 @@ class ConsommateurEvenements {
             Topics.LOYER_PAYE, Topics.RETRAIT_EFFECTUE, Topics.PANNE_SIGNALEE, Topics.INCIDENT_STATUT_CHANGE,
             Topics.CANDIDATURE_ATTRIBUEE, Topics.BAILLEUR_A_CORRIGER, Topics.RESERVATION_ANNULEE,
             Topics.PAIEMENT_REMBOURSE, Topics.LOYER_RELANCE, Topics.LOYER_EN_RETARD, Topics.CAUTION_RESTITUEE,
-            Topics.CITE_CAUTION_RESTITUEE})
+            Topics.CITE_CAUTION_RESTITUEE, Topics.ANNONCE_PUBLIEE})
     void recevoir(String message) {
         recevoirMessage(message);
     }

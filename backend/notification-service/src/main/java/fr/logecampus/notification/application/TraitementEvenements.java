@@ -2,6 +2,7 @@ package fr.logecampus.notification.application;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,8 +11,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import fr.logecampus.notification.domaine.Alerte;
 import fr.logecampus.notification.domaine.Canal;
 import fr.logecampus.notification.domaine.CentreNotifications;
+import fr.logecampus.notification.domaine.DepotAlertes;
 import fr.logecampus.notification.domaine.DepotPreferences;
 import fr.logecampus.notification.domaine.EvenementsTraites;
 import fr.logecampus.notification.domaine.FileEnvoi;
@@ -33,14 +36,16 @@ public class TraitementEvenements {
     private final CentreNotifications centre;
     private final DepotPreferences preferences;
     private final FileEnvoi file;
+    private final DepotAlertes alertes;
     private final Clock horloge;
 
     public TraitementEvenements(EvenementsTraites evenementsTraites, CentreNotifications centre,
-            DepotPreferences preferences, FileEnvoi file, Clock horloge) {
+            DepotPreferences preferences, FileEnvoi file, DepotAlertes alertes, Clock horloge) {
         this.evenementsTraites = evenementsTraites;
         this.centre = centre;
         this.preferences = preferences;
         this.file = file;
+        this.alertes = alertes;
         this.horloge = horloge;
     }
 
@@ -49,7 +54,12 @@ public class TraitementEvenements {
             LOG.debug("Événement {} déjà traité, ignoré", eventId);
             return;
         }
-        List<NotificationARediger> redigees = Redaction.rediger(topic, payload);
+        List<NotificationARediger> redigees = new ArrayList<>(Redaction.rediger(topic, payload));
+        if ("annonce.publiee".equals(topic)) {
+            // EF-24 : une seule notification par étudiant, même si plusieurs de ses alertes correspondent.
+            alertes.toutes().stream().filter(a -> a.correspond(payload)).map(Alerte::etudiantId).distinct()
+                    .forEach(etudiant -> redigees.add(Redaction.alerte(etudiant, payload)));
+        }
         if (redigees.isEmpty()) {
             LOG.debug("Aucun destinataire pour l'événement {} ({})", eventId, topic);
         }

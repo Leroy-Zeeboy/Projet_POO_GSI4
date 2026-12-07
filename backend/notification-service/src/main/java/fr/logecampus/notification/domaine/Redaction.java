@@ -96,6 +96,14 @@ public final class Redaction {
         return sortie;
     }
 
+    /** EF-24 : nouvelle annonce correspondant à une alerte de l'étudiant (aucune coordonnée, RG-02). */
+    public static NotificationARediger alerte(String etudiantId, Map<String, Object> annonce) {
+        Champs p = new Champs(annonce);
+        return new NotificationARediger(etudiantId, TypeNotification.ALERTE, "Nouvelle annonce",
+                "Nouvelle annonce" + p.suffixe("titre", " : ") + p.montant(", ", "loyerMensuelFcfa", " / mois")
+                        + ". Consultez-la dans le catalogue.");
+    }
+
     private static void incident(Champs p, List<NotificationARediger> sortie) {
         String statut = p.texte("statut");
         String texte = switch (statut == null ? "" : statut) {
@@ -198,6 +206,10 @@ public final class Redaction {
         String suffixe(String champ, String prefixe) {
             String valeur = texte(champ);
             return valeur == null ? "" : prefixe + valeur;
+        }
+
+        String montant(String prefixe, String champ, String suffixe) {
+            return payload.get(champ) instanceof Number n ? prefixe + formaterFcfa(n.longValue()) + suffixe : "";
         }
 
         String montantDe(String champ) {

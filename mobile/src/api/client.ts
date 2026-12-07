@@ -1,12 +1,15 @@
 // Client de l'API LogeCampus, une méthode par opération des contrats OpenAPI.
 // Deux implémentations : HTTP (http.ts) et bouchon en mémoire (bouchon.ts).
 import type {
+  Alerte,
+  Avis,
   Bail,
   CampusResume,
   Candidature,
   CarteInscrit,
   CartePublique,
   CreationCandidature,
+  DemandeAlerte,
   DemandeDossier,
   DemandeIncident,
   DemandePaiement,
@@ -31,6 +34,7 @@ import type {
   Reservation,
   ResultatPdf,
   ResumeAnnonce,
+  SyntheseAvis,
   SessionCite,
   Visite,
 } from './types'
@@ -46,6 +50,10 @@ export interface ClientApi {
   listerFavoris(): Promise<ResumeAnnonce[]>
   ajouterFavori(logementId: string): Promise<void>
   retirerFavori(logementId: string): Promise<void>
+  // EF-08, RG-17 : avis des locataires
+  listerAvis(logementId: string): Promise<SyntheseAvis>
+  deposerAvis(logementId: string, note: number, commentaire: string): Promise<Avis>
+  signalerAvis(avisId: string, motif: string): Promise<void>
   // utilisateur-service
   lireProfil(): Promise<ProfilEtudiant>
   modifierProfil(modification: ModificationProfilEtudiant): Promise<ProfilEtudiant>
@@ -89,4 +97,8 @@ export interface ClientApi {
   toutMarquerLu(): Promise<void>
   lirePreferencesNotifications(): Promise<PreferencesNotifications>
   modifierPreferencesNotifications(preferences: PreferencesNotifications): Promise<PreferencesNotifications>
+  // EF-24 : alertes sur les nouvelles annonces
+  listerAlertes(): Promise<Alerte[]>
+  creerAlerte(demande: DemandeAlerte): Promise<Alerte>
+  supprimerAlerte(alerteId: string): Promise<void>
 }

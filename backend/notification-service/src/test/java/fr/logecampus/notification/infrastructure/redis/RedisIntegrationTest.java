@@ -26,7 +26,7 @@ import fr.logecampus.notification.domaine.TypeNotification;
 
 /** Centre, préférences, idempotence et appareils sur un Redis réel (Testcontainers). */
 @SpringBootTest(classes = {CentreRedis.class, PreferencesRedis.class, EvenementsTraitesRedis.class,
-        AppareilsRedis.class}, properties = "logecampus.notification.conservation-evenements-traites=P1D")
+        AppareilsRedis.class, AlertesRedis.class}, properties = "logecampus.notification.conservation-evenements-traites=P1D")
 @ImportAutoConfiguration({RedisAutoConfiguration.class, JacksonAutoConfiguration.class})
 @Testcontainers
 class RedisIntegrationTest {
@@ -48,6 +48,8 @@ class RedisIntegrationTest {
     EvenementsTraitesRedis traites;
     @Autowired
     AppareilsRedis appareils;
+    @Autowired
+    AlertesRedis alertes;
 
     private static Notification notification(String id, String destinataire, int minutes) {
         return new Notification(id, destinataire, TypeNotification.PAIEMENT, "Paiement confirmé", "Texte",
@@ -92,5 +94,22 @@ class RedisIntegrationTest {
         appareils.enregistrer("u-5", "ExponentPushToken[abc]");
         appareils.enregistrer("u-5", "ExponentPushToken[abc]");
         assertThat(appareils.jetons("u-5")).containsExactly("ExponentPushToken[abc]");
+    }
+
+    @Test
+    void alertes_par_etudiant_et_suppression_par_leur_auteur_seulement() {
+        Instant t0 = Instant.parse("2026-12-07T10:00:00Z");
+        alertes.enregistrer(fr.logecampus.notification.domaine.Alerte.creer("al-1", "e-1", "SOA", null, 30000L, t0));
+        alertes.enregistrer(fr.logecampus.notification.domaine.Alerte.creer("al-2", "e-1", null, "STUDIO", null,
+                t0.plusSeconds(60)));
+        alertes.enregistrer(fr.logecampus.notification.domaine.Alerte.creer("al-3", "e-2", "DOUALA", null, null, t0));
+
+        assertThat(alertes.deLEtudiant("e-1")).extracting(fr.logecampus.notification.domaine.Alerte::id)
+                .containsExactly("al-1", "al-2");
+        assertThat(alertes.deLEtudiant("e-1").get(0).loyerMaxFcfa()).isEqualTo(30000L);
+        assertThat(alertes.supprimer("e-2", "al-1")).isFalse();
+        assertThat(alertes.supprimer("e-1", "al-1")).isTrue();
+        assertThat(alertes.toutes()).extracting(fr.logecampus.notification.domaine.Alerte::id)
+                .containsExactlyInAnyOrder("al-2", "al-3");
     }
 }

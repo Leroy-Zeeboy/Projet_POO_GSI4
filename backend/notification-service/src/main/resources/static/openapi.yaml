@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — notification-service
-  version: 0.2.0
+  version: 0.3.0
   description: |
     SMS, push, e-mail, centre de notifications et préférences.
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
@@ -18,6 +18,8 @@ servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
+  - name: alertes
+    description: Alertes sur les nouvelles annonces (EF-24)
   - name: notifications
     description: Centre de notifications, préférences et appareils (E16)
 security:
@@ -68,6 +70,62 @@ paths:
       responses:
         '204': { description: Toutes lues }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /api/notifications/alertes:
+    get:
+      tags: [alertes]
+      operationId: listerAlertes
+      summary: Mes alertes sur les nouvelles annonces
+      x-exigences: [EF-24]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      responses:
+        '200':
+          description: Alertes de l'étudiant connecté, la plus ancienne d'abord
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Alerte' }
+        '401': { description: Non authentifié }
+        '403': { description: Réservé aux étudiants }
+    post:
+      tags: [alertes]
+      operationId: creerAlerte
+      summary: Créer une alerte (au moins un critère ; 5 au plus par étudiant, valeur configurable)
+      description: |
+        À chaque annonce.publiee correspondant à tous les critères renseignés, l'étudiant reçoit une notification
+        de type ALERTE (centre, puis SMS, e-mail ou push selon ses préférences), une seule par annonce.
+      x-exigences: [EF-24]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DemandeAlerte' }
+      responses:
+        '201':
+          description: Alerte créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alerte' }
+        '400': { description: Aucun critère, critère inconnu ou loyer inférieur à 1 000 FCFA }
+        '401': { description: Non authentifié }
+        '403': { description: Réservé aux étudiants }
+        '409': { description: Nombre maximal d'alertes atteint }
+
+  /api/notifications/alertes/{alerteId}:
+    delete:
+      tags: [alertes]
+      operationId: supprimerAlerte
+      summary: Supprimer une de mes alertes
+      x-exigences: [EF-24]
+      x-roles: [ETUDIANT, ETUDIANT_INSCRIT]
+      parameters:
+        - { name: alerteId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Alerte supprimée }
+        '401': { description: Non authentifié }
+        '404': { description: Alerte introuvable ou d'un autre étudiant }
 
   /api/notifications/preferences:
     get:
@@ -149,6 +207,21 @@ components:
           schema: { $ref: '#/components/schemas/Probleme' }
 
   schemas:
+    DemandeAlerte:
+      type: object
+      properties:
+        campus: { type: string, enum: [YAOUNDE_1, DOUALA, DSCHANG, BUEA, SOA] }
+        type: { type: string, enum: [CHAMBRE, STUDIO, APPARTEMENT, MINI_CITE] }
+        loyerMaxFcfa: { type: integer, format: int64, minimum: 1000 }
+    Alerte:
+      type: object
+      required: [id, creeLe]
+      properties:
+        id: { type: string }
+        campus: { type: string, nullable: true }
+        type: { type: string, nullable: true }
+        loyerMaxFcfa: { type: integer, format: int64, nullable: true }
+        creeLe: { type: string, format: date-time }
     Probleme:
       type: object
       description: Erreur au format ProblemDetail (RFC 9457), message en français
@@ -165,8 +238,8 @@ components:
       type: string
       description: |
         COMPTE (compte bailleur), INSCRIPTION, PAIEMENT, VISITE, DOSSIER, RESERVATION, BAIL, LOYER,
-        RETRAIT, INCIDENT, CITE
-      enum: [COMPTE, INSCRIPTION, PAIEMENT, VISITE, DOSSIER, RESERVATION, BAIL, LOYER, RETRAIT, INCIDENT, CITE]
+        RETRAIT, INCIDENT, CITE, ALERTE (nouvelle annonce correspondant à une alerte, EF-24)
+      enum: [COMPTE, INSCRIPTION, PAIEMENT, VISITE, DOSSIER, RESERVATION, BAIL, LOYER, RETRAIT, INCIDENT, CITE, ALERTE]
 
     Canal:
       type: string

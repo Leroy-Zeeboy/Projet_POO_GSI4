@@ -56,9 +56,22 @@ export const useSession = defineStore('session', {
     choisirProfilDemo(roles: Role[]) {
       this.utiliserJeton(roles.length ? `bouchon:${roles.join(',')}` : null)
     },
-    async connecter() {
+    async connecter(suite?: string) {
       if (configuration.bouchons) return
-      window.location.assign(await urlAutorisation())
+      window.location.assign(await urlAutorisation(suite))
+    },
+    /**
+     * EF-05 : après le dépôt du dossier, Keycloak a remplacé ETUDIANT par BAILLEUR.
+     * Une reconnexion (silencieuse grâce à la session Keycloak) apporte un jeton avec le nouveau rôle.
+     * Renvoie false si la page va être rechargée.
+     */
+    async devenirBailleur(suite: string): Promise<boolean> {
+      if (this.jeton?.startsWith('bouchon:')) {
+        this.choisirProfilDemo(['BAILLEUR'])
+        return true
+      }
+      await this.connecter(suite)
+      return false
     },
     async terminerConnexion(code: string, etat: string) {
       this.utiliserJeton(await echangerCode(code, etat))

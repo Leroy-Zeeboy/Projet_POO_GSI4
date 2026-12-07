@@ -12,5 +12,7 @@ public enum TypeNotification {
     LOYER,
     RETRAIT,
     INCIDENT,
-    CITE
+    CITE,
+    /** EF-24 : nouvelle annonce correspondant à une alerte. */
+    ALERTE
 }

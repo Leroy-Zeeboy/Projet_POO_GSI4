@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — utilisateur-service
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Bailleurs, pièces, validation ; profil étudiant, statut inscrit ; OTP.
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
@@ -41,8 +41,10 @@ paths:
       description: |
         Le compte est créé en statut `EN_ATTENTE`. Les pièces sont déposées dans le bucket MinIO privé `pieces` ;
         type réel (image ou PDF) et taille contrôlés côté serveur.
+        Ouvert à un compte ETUDIANT (inscription Keycloak par défaut) ou BAILLEUR, refusé à un ETUDIANT_INSCRIT :
+        le dépôt remplace ETUDIANT par BAILLEUR dans Keycloak ; le client se reconnecte pour obtenir le nouveau rôle.
       x-exigences: [EF-05, EF-06]
-      x-roles: [BAILLEUR]
+      x-roles: [ETUDIANT, BAILLEUR]
       requestBody:
         required: true
         content:

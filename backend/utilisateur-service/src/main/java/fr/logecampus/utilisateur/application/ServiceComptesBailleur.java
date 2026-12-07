@@ -22,6 +22,7 @@ import fr.logecampus.utilisateur.domaine.bailleur.PieceJustificative;
 import fr.logecampus.utilisateur.domaine.commun.ConflitException;
 import fr.logecampus.utilisateur.domaine.commun.RessourceIntrouvableException;
 import fr.logecampus.utilisateur.domaine.commun.TypeFichier;
+import fr.logecampus.utilisateur.domaine.port.AttributionRoles;
 import fr.logecampus.utilisateur.domaine.port.DepotBailleurs;
 import fr.logecampus.utilisateur.domaine.port.JournalAudit;
 import fr.logecampus.utilisateur.domaine.port.PublicationEvenements;
@@ -38,10 +39,11 @@ public class ServiceComptesBailleur {
     private final ControleFichiers controleFichiers;
     private final Clock horloge;
     private final Duration validiteUrlPiece;
+    private final AttributionRoles roles;
 
     public ServiceComptesBailleur(DepotBailleurs depot, StockagePieces stockage, JournalAudit journal,
             PublicationEvenements evenements, ControleFichiers controleFichiers, Clock horloge,
-            @Value("${logecampus.pieces.validite-url:PT5M}") Duration validiteUrlPiece) {
+            @Value("${logecampus.pieces.validite-url:PT5M}") Duration validiteUrlPiece, AttributionRoles roles) {
         this.depot = depot;
         this.stockage = stockage;
         this.journal = journal;
@@ -49,6 +51,7 @@ public class ServiceComptesBailleur {
         this.controleFichiers = controleFichiers;
         this.horloge = horloge;
         this.validiteUrlPiece = validiteUrlPiece;
+        this.roles = roles;
     }
 
     @Transactional
@@ -63,6 +66,8 @@ public class ServiceComptesBailleur {
         depot.creer(bailleur);
         deposer(bailleurId, NaturePiece.IDENTITE, pieceIdentite, typeIdentite, maintenant);
         deposer(bailleurId, NaturePiece.PROPRIETE_OU_MANDAT, preuve, typePreuve, maintenant);
+        // En dernier : si Keycloak refuse, la transaction est annulée et aucun dossier ne reste à moitié créé.
+        roles.devenirBailleur(bailleurId);
         return bailleur;
     }
 

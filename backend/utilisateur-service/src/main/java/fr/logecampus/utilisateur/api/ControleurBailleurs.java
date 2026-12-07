@@ -46,7 +46,8 @@ class ControleurBailleurs {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('BAILLEUR')")
+    // EF-05 : tout compte ETUDIANT ou BAILLEUR peut déposer un dossier, sauf un étudiant déjà inscrit (500 FCFA).
+    @PreAuthorize("hasAnyRole('ETUDIANT', 'BAILLEUR') and !hasRole('ETUDIANT_INSCRIT')")
     Dtos.CompteBailleur creer(@AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute DemandeCompteBailleur demande) {
         return Mappeur.compte(service.creerCompte(UtilisateurConnecte.id(jwt), identite(demande),
                 fichier(demande.pieceIdentite()), fichier(demande.preuvePropriete())));
