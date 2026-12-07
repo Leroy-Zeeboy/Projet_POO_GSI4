@@ -54,3 +54,6 @@ flutter_*.log
 *.pem
 .vercel
 .netlify
+
+# Nuxt / Nitro build output
+web/.output/
