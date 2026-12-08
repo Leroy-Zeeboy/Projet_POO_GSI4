@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/annonce.statut-change/v1.json",
+  "title": "annonce.statut-change",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "annonce.statut-change"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "logementId",
+        "statut"
+      ],
+      "properties": {
+        "logementId": {
+          "type": "string"
+        },
+        "statut": {
+          "type": "string",
+          "enum": [
+            "PUBLIEE",
+            "RESERVEE",
+            "LOUEE",
+            "ARCHIVEE",
+            "SUSPENDUE"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

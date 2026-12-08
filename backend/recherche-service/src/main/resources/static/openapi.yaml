@@ -1,0 +1,405 @@
+openapi: 3.0.3
+info:
+  title: LogeCampus — recherche-service
+  version: 0.2.0
+  description: |
+    Catalogue et recherche, en lecture seule, alimentés par les événements `annonce.*` et `bailleur.suspendu`.
+    Toute modification passe par une Pull Request relue par Gildas.
+
+    Deux niveaux d'accès :
+    - **Catalogue public** (`/api/catalogue/logements`, `/api/catalogue/campus`) : sans jeton, uniquement les champs
+      publics d'EF-01 (titre, type, campus, distance en minutes, loyers mensuel et annuel, badges, places restantes).
+      Jamais d'adresse, de caution, d'équipements, de photos détaillées, de position ni de bailleur,
+      et aucun filtre qui permettrait de les déduire.
+    - **Recherche des inscrits** (`/api/catalogue/inscrits/**`) : rôle ETUDIANT_INSCRIT ; ajoute le filtre
+      par équipements (EF-22) et la carte OpenStreetMap (EF-23).
+
+    La fiche détaillée (EF-21 : photos, adresse, caution) est servie par logement-service.
+    Seules les annonces au statut PUBLIEE dont le bailleur n'est pas suspendu apparaissent (RG-16).
+    Loyer annuel = loyer mensuel × 12 (EF-18).
+servers:
+  - url: http://localhost:8080
+    description: Passerelle locale
+tags:
+  - name: catalogue
+    description: Catalogue public (visiteur)
+  - name: inscrits
+    description: Recherche réservée aux étudiants inscrits
+security: []
+
+paths:
+  /api/catalogue/logements:
+    get:
+      tags: [catalogue]
+      operationId: rechercherCatalogue
+      summary: Catalogue public (E01)
+      x-exigences: [EF-01, EF-17, EF-18, EF-19, EF-22]
+      parameters:
+        - $ref: '#/components/parameters/Campus'
+        - $ref: '#/components/parameters/TypeLogement'
+        - $ref: '#/components/parameters/BudgetMax'
+        - $ref: '#/components/parameters/Periode'
+        - $ref: '#/components/parameters/DistanceMax'
+        - $ref: '#/components/parameters/Disponible'
+        - $ref: '#/components/parameters/Tri'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Résultats
+          headers:
+            Cache-Control:
+              description: Réponse publique, mise en cache courte (réseau 3G)
+              schema: { type: string, example: 'public, max-age=60' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageCartesPubliques' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+
+  /api/catalogue/logements/{logementId}:
+    get:
+      tags: [catalogue]
+      operationId: lireCartePublique
+      summary: Carte publique d'un logement
+      description: Pour un lien partagé ; ne contient que les champs publics. La fiche complète est dans logement-service.
+      x-exigences: [EF-01]
+      parameters:
+        - $ref: '#/components/parameters/LogementId'
+      responses:
+        '200':
+          description: Carte publique
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartePublique' }
+        '404':
+          description: Logement inconnu ou absent du catalogue
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+
+  /api/catalogue/campus:
+    get:
+      tags: [catalogue]
+      operationId: listerCampus
+      summary: Campus du filtre (E01)
+      description: Liste de référence des campus, avec le nombre d'annonces disponibles.
+      x-exigences: [EF-17]
+      responses:
+        '200':
+          description: Campus
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CampusResume' }
+
+  /api/catalogue/inscrits/logements:
+    get:
+      tags: [inscrits]
+      operationId: rechercherInscrit
+      summary: Recherche des inscrits
+      description: Mêmes filtres que le catalogue public, plus les équipements ; renvoie équipements et position.
+      x-exigences: [EF-17, EF-18, EF-19, EF-22]
+      x-roles: [ETUDIANT_INSCRIT]
+      security:
+        - keycloak: []
+      parameters:
+        - $ref: '#/components/parameters/Campus'
+        - $ref: '#/components/parameters/TypeLogement'
+        - $ref: '#/components/parameters/BudgetMax'
+        - $ref: '#/components/parameters/Periode'
+        - $ref: '#/components/parameters/DistanceMax'
+        - $ref: '#/components/parameters/Disponible'
+        - $ref: '#/components/parameters/Equipements'
+        - $ref: '#/components/parameters/Tri'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Résultats
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageCartesInscrits' }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/catalogue/inscrits/carte:
+    get:
+      tags: [inscrits]
+      operationId: lireCarte
+      summary: Points de la carte OpenStreetMap
+      description: |
+        Points légers pour la carte, avec les mêmes filtres que la liste (sans pagination).
+        Les logements sans position connue sont absents de la carte mais restent dans la liste.
+      x-exigences: [EF-23]
+      x-roles: [ETUDIANT_INSCRIT]
+      security:
+        - keycloak: []
+      parameters:
+        - $ref: '#/components/parameters/Campus'
+        - $ref: '#/components/parameters/TypeLogement'
+        - $ref: '#/components/parameters/BudgetMax'
+        - $ref: '#/components/parameters/Periode'
+        - $ref: '#/components/parameters/DistanceMax'
+        - $ref: '#/components/parameters/Disponible'
+        - $ref: '#/components/parameters/Equipements'
+      responses:
+        '200':
+          description: Points (500 au plus, les plus proches du campus d'abord)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points, tronque]
+                properties:
+                  points:
+                    type: array
+                    maxItems: 500
+                    items: { $ref: '#/components/schemas/PointCarte' }
+                  tronque:
+                    type: boolean
+                    description: Vrai si plus de 500 logements correspondent ; affiner les filtres
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+components:
+  securitySchemes:
+    keycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    LogementId:
+      name: logementId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Campus:
+      name: campus
+      in: query
+      description: Code d'un campus, tel que renvoyé par `GET /api/catalogue/campus`
+      schema: { $ref: '#/components/schemas/CodeCampus' }
+    TypeLogement:
+      name: type
+      in: query
+      schema: { $ref: '#/components/schemas/TypeLogement' }
+    BudgetMax:
+      name: budgetMax
+      in: query
+      description: Budget maximum en FCFA, exprimé dans la période choisie (mensuel ou annuel)
+      schema: { type: integer, format: int64, minimum: 0 }
+    Periode:
+      name: periode
+      in: query
+      description: |
+        Période du budget (EF-18). Avec ANNEE, le budget est comparé au loyer annuel (loyer mensuel × 12).
+        Ne change pas les montants renvoyés, qui donnent toujours le mensuel et l'annuel.
+      schema:
+        type: string
+        enum: [MOIS, ANNEE]
+        default: MOIS
+    DistanceMax:
+      name: distanceMax
+      in: query
+      description: Distance maximale au campus, en minutes
+      schema: { type: integer, minimum: 0 }
+    Disponible:
+      name: disponible
+      in: query
+      description: Si vrai, seulement les logements avec au moins une place restante
+      schema: { type: boolean }
+    Equipements:
+      name: equipements
+      in: query
+      description: Le logement doit avoir tous les équipements demandés
+      style: form
+      explode: false
+      schema:
+        type: array
+        items: { $ref: '#/components/schemas/Equipement' }
+    Tri:
+      name: tri
+      in: query
+      schema:
+        type: string
+        enum: [PERTINENCE, PRIX_CROISSANT, PRIX_DECROISSANT, DISTANCE]
+        default: PERTINENCE
+    Page:
+      name: page
+      in: query
+      description: Numéro de page, à partir de 0
+      schema: { type: integer, minimum: 0, default: 0 }
+    Taille:
+      name: taille
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    DonneesInvalides:
+      description: Paramètre invalide
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    NonAuthentifie:
+      description: Jeton absent ou expiré
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+    Interdit:
+      description: Inscription de 500 FCFA non confirmée
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+
+  schemas:
+    Probleme:
+      type: object
+      description: Erreur au format ProblemDetail (RFC 9457), message en français
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+
+    MontantFcfa:
+      type: integer
+      format: int64
+      minimum: 0
+
+    CodeCampus:
+      type: string
+      description: |
+        YAOUNDE_1 (Yaoundé I Ngoa-Ekellé), DOUALA, DSCHANG, BUEA, SOA.
+        La liste peut s'allonger (décision sur Ebolowa en attente) : un client doit accepter un code inconnu.
+      example: YAOUNDE_1
+
+    TypeLogement:
+      type: string
+      enum: [CHAMBRE, STUDIO, APPARTEMENT, MINI_CITE]
+
+    Equipement:
+      type: string
+      description: Équipements normalisés (EF-10)
+      enum:
+        - EAU_INCLUSE
+        - EAU_COURANTE
+        - FORAGE
+        - ELECTRICITE_PREPAYEE
+        - COMPTEUR_INDIVIDUEL
+        - DOUCHE_INTERNE
+        - ESPACE_CUISINE
+        - GARDIEN
+        - SECURITE_24H
+        - PARKING
+
+    CampusResume:
+      type: object
+      required: [code, libelle, nombreAnnonces]
+      properties:
+        code: { $ref: '#/components/schemas/CodeCampus' }
+        libelle: { type: string, example: Yaoundé I Ngoa-Ekellé }
+        nombreAnnonces: { type: integer, format: int64 }
+
+    CartePublique:
+      type: object
+      description: Champs publics d'EF-01 et badges d'EF-11, rien d'autre
+      required:
+        - logementId
+        - titre
+        - type
+        - campus
+        - distanceMinutes
+        - loyerMensuelFcfa
+        - loyerAnnuelFcfa
+        - verifie
+        - visiteDisponible
+        - placesRestantes
+      properties:
+        logementId: { type: string, format: uuid }
+        titre: { type: string }
+        type: { $ref: '#/components/schemas/TypeLogement' }
+        campus: { $ref: '#/components/schemas/CodeCampus' }
+        distanceMinutes: { type: integer, minimum: 0 }
+        loyerMensuelFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        loyerAnnuelFcfa:
+          allOf: [{ $ref: '#/components/schemas/MontantFcfa' }]
+          description: loyerMensuelFcfa × 12
+        verifie:
+          type: boolean
+          description: Badge « Vérifié »
+        visiteDisponible:
+          type: boolean
+          description: Badge « Visite disponible »
+        placesRestantes: { type: integer, minimum: 0 }
+
+    CarteInscrit:
+      allOf:
+        - $ref: '#/components/schemas/CartePublique'
+        - type: object
+          required: [equipements]
+          properties:
+            equipements:
+              type: array
+              items: { $ref: '#/components/schemas/Equipement' }
+            position:
+              allOf: [{ $ref: '#/components/schemas/Position' }]
+              nullable: true
+
+    Position:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, format: double, minimum: -90, maximum: 90 }
+        longitude: { type: number, format: double, minimum: -180, maximum: 180 }
+
+    PointCarte:
+      type: object
+      required: [logementId, titre, loyerMensuelFcfa, position]
+      properties:
+        logementId: { type: string, format: uuid }
+        titre: { type: string }
+        loyerMensuelFcfa: { $ref: '#/components/schemas/MontantFcfa' }
+        position: { $ref: '#/components/schemas/Position' }
+
+    Conseil:
+      type: string
+      description: Aide affichée quand aucun logement ne correspond (EF-19)
+      enum: [AUGMENTER_BUDGET, CHANGER_TYPE, ELARGIR_DISTANCE, RETIRER_EQUIPEMENTS]
+
+    Resultats:
+      type: object
+      required: [page, taille, total, conseils]
+      properties:
+        page: { type: integer }
+        taille: { type: integer }
+        total:
+          type: integer
+          format: int64
+          description: Compteur de résultats (EF-19)
+        conseils:
+          type: array
+          description: Vide s'il y a des résultats
+          items: { $ref: '#/components/schemas/Conseil' }
+
+    PageCartesPubliques:
+      allOf:
+        - $ref: '#/components/schemas/Resultats'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/CartePublique' }
+
+    PageCartesInscrits:
+      allOf:
+        - $ref: '#/components/schemas/Resultats'
+        - type: object
+          required: [elements]
+          properties:
+            elements:
+              type: array
+              items: { $ref: '#/components/schemas/CarteInscrit' }

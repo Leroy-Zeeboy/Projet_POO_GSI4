@@ -1,0 +1,148 @@
+<mxfile host="Electron" agent="LogeCampus">
+  <diagram id="classes-bail" name="classes-bail">
+    <mxGraphModel dx="982" dy="544" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" parent="1" style="text;html=1;align=left;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#0D573A;" value="Classes du domaine - bail-service" vertex="1">
+          <mxGeometry height="30" width="1500" x="40" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Visite&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;- id, logementId, etudiantId, bailleurId : UUID&lt;br&gt;- date : LocalDate (≥ aujourd&#39;hui)&lt;br&gt;- creneau : Creneau&lt;br&gt;- statut : EN_ATTENTE | CONFIRMEE | REPORTEE | REFUSEE&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;+ confirmer()&lt;br&gt;+ reporter(date, creneau)&lt;br&gt;+ refuser()&lt;/p&gt;" vertex="1">
+          <mxGeometry height="173" width="320" x="40" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:0;text-align:center&#39;&gt;&lt;i&gt;«enum»&lt;/i&gt;&lt;/p&gt;&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Creneau&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;H09_11&lt;br&gt;H11_13&lt;br&gt;H14_16&lt;br&gt;H16_18&lt;/p&gt;" vertex="1">
+          <mxGeometry height="116" width="180" x="40" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Dossier&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;- id, logementId, etudiantId, bailleurId : UUID&lt;br&gt;- telephoneContact : String «étudiant, bailleur de l&#39;annonce seul»&lt;br&gt;- dateEntreeSouhaitee : LocalDate&lt;br&gt;- message : String (court)&lt;br&gt;- etat : EtatDossier&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;+ accepter()&lt;br&gt;+ refuser(motif)&lt;br&gt;+ preparerBail(conditions) : Bail&lt;/p&gt;" vertex="1">
+          <mxGeometry height="188" width="340" x="400" y="57" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;EtatDossier&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;(implémente commun.etat.Etat)&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;+ accepter(d)&lt;br&gt;+ refuser(d)&lt;br&gt;+ preparerBail(d)&lt;/p&gt;" vertex="1">
+          <mxGeometry height="128" width="220" x="920" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" edge="1" parent="1" source="c5" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=11;strokeColor=#5B6B64;" target="c6" value="etat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Depose&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="1010" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" edge="1" parent="1" source="c8" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Accepte&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="1160" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" edge="1" parent="1" source="c10" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Refuse&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="1287" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" edge="1" parent="1" source="c12" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;BailPrepare&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="1420" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" edge="1" parent="1" source="c14" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Reservation&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;- id, logementId, etudiantId, dossierId : UUID&lt;br&gt;- paiementId? : UUID&lt;br&gt;- caution : MontantFcfa&lt;br&gt;- statut : EN_ATTENTE_PAIEMENT | CONFIRMEE | ANNULEE&lt;br&gt;- creeLe : Instant&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;+ confirmer(paiementId) «paiement.confirme CAUTION»&lt;br&gt;+ echouer() «aucune réservation»&lt;br&gt;+ annuler(motif) «EF-31»&lt;/p&gt;" vertex="1">
+          <mxGeometry height="188" width="340" x="400" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" edge="1" parent="1" source="c16" style="html=1;endArrow=none;strokeColor=#5B6B64;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="c5" value="0..1 — 1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Bail&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;- id, logementId, etudiantId, bailleurId, dossierId : UUID&lt;br&gt;- loyerMensuel, caution : MontantFcfa&lt;br&gt;- dateDebut : LocalDate&lt;br&gt;- dureeMois : int&lt;br&gt;- reglePenalite : RegleRetard&lt;br&gt;- etat : EtatBail&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;+ envoyerPourSignature()&lt;br&gt;+ signer(partie, preuveOtp) «EF-34»&lt;br&gt;+ activer() «RG-08»&lt;br&gt;+ marquerEnRetard()&lt;br&gt;+ regulariser() «loyer.paye»&lt;br&gt;+ terminer(dateSortie, degradations)&lt;br&gt;+ resilier(preavis) «EF-43»&lt;/p&gt;" vertex="1">
+          <mxGeometry height="247" width="360" x="790" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" edge="1" parent="1" source="c18" style="html=1;endArrow=none;strokeColor=#5B6B64;exitX=0.5;exitY=0;entryX=0.8;entryY=1;" target="c5" value="0..1 — 1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:0;text-align:center&#39;&gt;&lt;i&gt;«interface»&lt;/i&gt;&lt;/p&gt;&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;EtatBail&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;(implémente commun.etat.Etat)&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;+ signer(b, p)&lt;br&gt;+ activer(b)&lt;br&gt;+ marquerEnRetard(b)&lt;br&gt;+ terminer(b)&lt;br&gt;+ resilier(b)&lt;/p&gt;" vertex="1">
+          <mxGeometry height="158" width="250" x="1220" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" edge="1" parent="1" source="c18" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=11;strokeColor=#5B6B64;" target="c20" value="etat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Brouillon&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="130" x="1510" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" edge="1" parent="1" source="c22" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c20" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;EnAttenteSignatures&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="130" x="1510" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" edge="1" parent="1" source="c24" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c20" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Signe&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="130" x="1500" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" edge="1" parent="1" source="c26" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c20" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Actif&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="130" x="1500" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="c29" edge="1" parent="1" source="c28" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" target="c20" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;EnRetard&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="130" x="1260" y="478" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Termine&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="130" x="1500" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="c33" edge="1" parent="1" source="c32" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;exitX=0.069;exitY=0.101;exitDx=0;exitDy=0;exitPerimeter=0;" target="c20" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c34" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Resilie&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="40" width="130" x="1490" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="c35" edge="1" parent="1" source="c34" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;exitX=0.087;exitY=0.039;exitDx=0;exitDy=0;exitPerimeter=0;" target="c20" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c36" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&#39;margin:4px 0;text-align:center&#39;&gt;&lt;b&gt;Signature&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39;&gt;&lt;p style=&#39;margin:0 0 0 6px&#39;&gt;- partie : ETUDIANT | BAILLEUR&lt;br&gt;- signeLe : Instant (UTC)&lt;br&gt;- canaux : SMS + e-mail&lt;br&gt;- referenceOtp : UUID&lt;/p&gt;" vertex="1">
+          <mxGeometry height="100" width="360" x="790" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="c37" edge="1" parent="1" source="c18" style="html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=none;labelBackgroundColor=#FFFFFF;fontSize=11;" target="c36" value="1 — 0..2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c38" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;EtatDesLieux&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;- id, bailId : UUID&lt;br&gt;- nature : ENTREE | SORTIE&lt;br&gt;- constats : List&amp;lt;Constat&amp;gt;&lt;br&gt;- photos : List&amp;lt;cle MinIO&amp;gt;&lt;br&gt;- realiseLe : Instant&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;+ degradations(entree, sortie) : MontantFcfa «TDD»&lt;/p&gt;" vertex="1">
+          <mxGeometry height="158" width="320" x="60" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="c39" edge="1" parent="1" source="c38" style="html=1;endArrow=none;strokeColor=#5B6B64;exitX=1;exitY=0.3;entryX=0;entryY=0.8;" target="c18" value="0..2 — 1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="P5csv3r_DPFA_bwQ2ARL-6" edge="1" parent="1" source="c40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;flowAnimation=1;" target="c30" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c40" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;RegleRetard&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;- delaiGraceJours : int (config, 5 proposé)&lt;br&gt;- penalite : MontantFcfa ou taux&lt;/p&gt;" vertex="1">
+          <mxGeometry height="86" width="190" x="1230" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="c41" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;VerificationOtp&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;+ verifier(utilisateurId, code) : preuve&lt;/p&gt;" vertex="1">
+          <mxGeometry height="98" width="340" x="320" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="c42" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#5B6B64;fontSize=11;" value="&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&lt;br&gt;&lt;/b&gt;&lt;/p&gt;&lt;p style=&quot;margin:0;text-align:center&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;GenerateurDocuments&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;&gt;&lt;p style=&quot;margin:0 0 0 6px&quot;&gt;+ bailPdf(bail) «documents.generation, PDFBox»&lt;/p&gt;" vertex="1">
+          <mxGeometry height="98" width="340" x="1280" y="732" as="geometry" />
+        </mxCell>
+        <mxCell id="c43" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF6DB;strokeColor=#C9A43F;align=left;spacingLeft=6;fontSize=11;" value="Publie : &lt;i&gt;visite.demandee&lt;/i&gt;, &lt;i&gt;visite.decidee&lt;/i&gt;, &lt;i&gt;dossier.depose&lt;/i&gt;, &lt;i&gt;dossier.decide&lt;/i&gt;, &lt;i&gt;chambre.reservee&lt;/i&gt;, &lt;i&gt;bail.signe&lt;/i&gt;, &lt;i&gt;bail.termine&lt;/i&gt;. Consomme : &lt;i&gt;paiement.confirme&lt;/i&gt;, &lt;i&gt;paiement.echoue&lt;/i&gt;, &lt;i&gt;loyer.paye&lt;/i&gt;. Fournit par Feign : bail actif (maintenance). RG-07 : index unique partiel « réservation ou bail actif » par logement." vertex="1">
+          <mxGeometry height="70" width="760" x="400" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="P5csv3r_DPFA_bwQ2ARL-2" edge="1" parent="1" source="c36" style="endArrow=none;html=1;rounded=0;defaultLabelBackgroundColor=page;labelPadding=0 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="c42" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1150" y="820" as="sourcePoint" />
+            <mxPoint x="1200" y="770" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="P5csv3r_DPFA_bwQ2ARL-3" edge="1" parent="1" source="c30" style="html=1;endArrow=block;endFill=0;endSize=12;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1328" y="518" as="sourcePoint" />
+            <mxPoint x="1330" y="420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,82 @@
+<mxfile host="Electron" agent="LogeCampus">
+  <diagram id="cas-gestion-cite" name="cas-gestion-cite">
+    <mxGraphModel dx="1414" dy="784" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" parent="1" style="text;html=1;align=left;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#0D573A;" value="Cas d&#39;utilisation - Administrer la cité universitaire" vertex="1">
+          <mxGeometry height="30" width="1300" x="40" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Ouvrir une session de candidatures&amp;nbsp;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Publier les critères et pondérations" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" edge="1" parent="1" source="c3" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c4" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Attribuer les chambres&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="309" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Classer par score pondéré" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="192" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" edge="1" parent="1" source="c6" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c7" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Valider la liste d&#39;attribution" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" edge="1" parent="1" source="c6" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c9" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Notifier l&#39;attribution et le délai" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="348" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" edge="1" parent="1" source="c6" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c11" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Réaffecter depuis la liste d&#39;attente" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="426" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" edge="1" parent="1" source="c13" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c6" value="«extend»&lt;br&gt;[désistement]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Établir les états des lieux&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Calculer la caution restituée" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" edge="1" parent="1" source="c15" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c16" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=none;fontStyle=1;" value="LogeCampus" vertex="1">
+          <mxGeometry height="586" width="690" x="266" y="41" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Gestionnaire de cité" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="311" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" edge="1" parent="1" source="c19" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" edge="1" parent="1" source="c19" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" edge="1" parent="1" source="c19" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c15" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#5B6B64;fontColor=#152A22;" value="«system»&lt;br&gt;&lt;b&gt;Passerelle SMS et e-mail&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="220" x="1060" y="341" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" edge="1" parent="1" source="c11" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c23" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF6DB;strokeColor=#C9A43F;align=left;spacingLeft=6;fontSize=11;" value="Les critères sont publiés avant l&#39;ouverture de la session (RG-14). Le classement est reproductible." vertex="1">
+          <mxGeometry height="60" width="690" x="270" y="646" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

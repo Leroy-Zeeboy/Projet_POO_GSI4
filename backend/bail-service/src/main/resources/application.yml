@@ -1,0 +1,73 @@
+server:
+  port: ${PORT:8084}
+
+spring:
+  application:
+    name: bail-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/bail
+    username: ${DB_USER:logecampus}
+    password: ${DB_PASSWORD:logecampus}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      # Au-delà de la taille métier (logecampus.etats-des-lieux.taille-max) pour renvoyer un 413 explicite.
+      max-file-size: 10MB
+      max-request-size: 60MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: bail-service
+      auto-offset-reset: earliest
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:logecampus}
+    password: ${RABBITMQ_PASSWORD:logecampus}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/logecampus}
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+
+logecampus:
+  securite:
+    chemins-publics: 
+  reservation:
+    # RG-06 : délai d'expiration d'une réservation confirmée sans bail signé (proposition 48 h, à arbitrer).
+    delai-expiration: ${RESERVATION_DELAI_EXPIRATION:PT48H}
+    verification-expiration: PT5M
+  bail:
+    # EF-43 : préavis de résiliation anticipée (valeur proposée, paramétrable).
+    preavis: ${BAIL_PREAVIS:P30D}
+  etats-des-lieux:
+    photos-max: ${EDL_PHOTOS_MAX:10}
+    taille-max: ${EDL_PHOTO_TAILLE_MAX:5MB}
+    validite-url: PT1H
+  minio:
+    url: ${MINIO_URL:http://localhost:9000}
+    utilisateur: ${MINIO_USER:logecampus}
+    mot-de-passe: ${MINIO_PASSWORD:}
+    bucket-etats-des-lieux: etats-des-lieux
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    url: /openapi.yaml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

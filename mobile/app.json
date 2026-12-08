@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "LogeCampus",
+    "slug": "logecampus",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "cm.logecampus.app"
+    },
+    "ios": {
+      "bundleIdentifier": "cm.logecampus.app"
+    },
+    "extra": {
+      "apiUrl": "http://10.0.2.2:8080",
+      "keycloakUrl": "http://10.0.2.2:8180",
+      "keycloakRealm": "logecampus",
+      "keycloakClient": "mobile",
+      "bouchons": true
+    },
+    "plugins": [
+      "expo-web-browser",
+      "expo-secure-store"
+    ],
+    "scheme": "logecampus"
+  }
+}

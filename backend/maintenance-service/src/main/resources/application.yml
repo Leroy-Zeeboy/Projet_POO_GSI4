@@ -1,0 +1,78 @@
+server:
+  port: ${PORT:8086}
+
+spring:
+  application:
+    name: maintenance-service
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://${MONGO_HOST:localhost}:27017/maintenance}
+  servlet:
+    multipart:
+      # Marge au-dessus de la taille des photos : le contrôle fin est fait par Photo.verifier.
+      max-file-size: 6MB
+      max-request-size: 6MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: maintenance-service
+      auto-offset-reset: earliest
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:logecampus}
+    password: ${RABBITMQ_PASSWORD:logecampus}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/logecampus}
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+    openfeign:
+      client:
+        config:
+          bail-service:
+            connect-timeout: 2000
+            read-timeout: 3000
+
+logecampus:
+  securite:
+    chemins-publics: 
+  photos:
+    # 5 Mo par défaut (AGENTS.md, section 10) ; paramétrable.
+    taille-max-octets: ${PHOTO_TAILLE_MAX_OCTETS:5242880}
+  minio:
+    url: ${MINIO_URL:http://localhost:9000}
+    utilisateur: ${MINIO_USER:logecampus}
+    mot-de-passe: ${MINIO_PASSWORD:}
+    bucket: ${MINIO_BUCKET_INCIDENTS:incidents}
+  bail-service:
+    # Vide : découverte par Consul (lb://bail-service). Renseigné en test ou hors Consul.
+    url: ${BAIL_SERVICE_URL:}
+  service:
+    # Client confidentiel Keycloak du service (appels /interne/**) ; vide en DEV : jeton de l'utilisateur relayé.
+    client-id: ${SERVICE_CLIENT_ID:}
+    client-secret: ${SERVICE_CLIENT_SECRET:}
+    url-jeton: ${KEYCLOAK_TOKEN_URL:http://localhost:8180/realms/logecampus/protocol/openid-connect/token}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    url: /openapi.yaml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

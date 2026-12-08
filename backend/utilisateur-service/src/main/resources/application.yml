@@ -1,0 +1,84 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: utilisateur-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/utilisateur
+    username: ${DB_USER:logecampus}
+    password: ${DB_PASSWORD:logecampus}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      # Au-delà de la taille métier (logecampus.pieces.taille-max) pour renvoyer un 413 explicite.
+      max-file-size: 10MB
+      max-request-size: 25MB
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: utilisateur-service
+      auto-offset-reset: earliest
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:logecampus}
+    password: ${RABBITMQ_PASSWORD:logecampus}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/logecampus}
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+
+logecampus:
+  securite:
+    chemins-publics: /api/comptes/inscription
+  pieces:
+    # Pièces d'identité et preuves de propriété : images ou PDF (EF-05).
+    taille-max: ${PIECES_TAILLE_MAX:5MB}
+    validite-url: PT5M
+  otp:
+    duree-de-vie: ${OTP_DUREE_DE_VIE:PT5M}
+    essais: ${OTP_ESSAIS:3}
+    expediteur: ${OTP_EXPEDITEUR:no-reply@logecampus.cm}
+  minio:
+    url: ${MINIO_URL:http://localhost:9000}
+    utilisateur: ${MINIO_USER:logecampus}
+    mot-de-passe: ${MINIO_PASSWORD:}
+    bucket-pieces: pieces
+  keycloak:
+    admin:
+      # Attribution du rôle ETUDIANT_INSCRIT ; désactivée tant que le client de service n'est pas configuré.
+      actif: ${KEYCLOAK_ADMIN_ACTIF:false}
+      url: ${KEYCLOAK_URL:http://localhost:8180}
+      realm: logecampus
+      client-id: ${KEYCLOAK_CLIENT_ID:utilisateur-service}
+      client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    url: /openapi.yaml
+
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

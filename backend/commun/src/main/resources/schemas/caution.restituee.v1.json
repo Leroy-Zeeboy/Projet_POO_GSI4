@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/caution.restituee/v1.json",
+  "title": "caution.restituee",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "caution.restituee"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "bailId",
+        "etudiantId",
+        "bailleurId",
+        "cautionFcfa",
+        "degradationsFcfa",
+        "loyersImpayesFcfa",
+        "montantRestitueFcfa"
+      ],
+      "properties": {
+        "bailId": {
+          "type": "string"
+        },
+        "etudiantId": {
+          "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
+        },
+        "cautionFcfa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "degradationsFcfa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "loyersImpayesFcfa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "montantRestitueFcfa": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,22 @@
+# Alertes de base (CdC 6.2) : service arrêté, erreurs 5xx, latence de la passerelle.
+groups:
+  - name: logecampus
+    rules:
+      - alert: ServiceArrete
+        expr: up{job="logecampus"} == 0
+        for: 2m
+        labels: { gravite: critique }
+        annotations:
+          resume: "{{ $labels.instance }} ne répond plus depuis 2 minutes"
+      - alert: TauxErreurs5xx
+        expr: sum by (instance) (rate(http_server_requests_seconds_count{status=~"5.."}[5m])) > 0.5
+        for: 5m
+        labels: { gravite: haute }
+        annotations:
+          resume: "{{ $labels.instance }} renvoie plus de 0,5 erreur 5xx par seconde"
+      - alert: PasserelleLente
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{instance="gateway:8080"}[5m]))) > 1.5
+        for: 10m
+        labels: { gravite: moyenne }
+        annotations:
+          resume: "95e centile de la passerelle au-dessus de 1,5 s (CdC 6.1)"

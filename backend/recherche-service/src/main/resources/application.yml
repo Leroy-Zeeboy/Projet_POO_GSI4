@@ -1,0 +1,44 @@
+server:
+  port: ${PORT:8083}
+
+spring:
+  application:
+    name: recherche-service
+  elasticsearch:
+    uris: http://${ES_HOST:localhost}:9200
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: recherche-service
+      auto-offset-reset: earliest
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:logecampus}
+    password: ${RABBITMQ_PASSWORD:logecampus}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/logecampus}
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+
+logecampus:
+  securite:
+    chemins-publics: /api/catalogue/**
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    url: /openapi.yaml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

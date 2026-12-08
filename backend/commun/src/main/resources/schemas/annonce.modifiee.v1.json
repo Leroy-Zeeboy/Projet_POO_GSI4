@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/annonce.modifiee/v1.json",
+  "title": "annonce.modifiee",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "annonce.modifiee"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "logementId",
+        "bailleurId",
+        "titre",
+        "type",
+        "campus",
+        "distanceMinutes",
+        "loyerMensuelFcfa",
+        "verifie",
+        "placesRestantes"
+      ],
+      "properties": {
+        "logementId": {
+          "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
+        },
+        "titre": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "CHAMBRE",
+            "STUDIO",
+            "APPARTEMENT",
+            "MINI_CITE"
+          ]
+        },
+        "campus": {
+          "type": "string",
+          "description": "Code du campus : YAOUNDE_1, DOUALA, DSCHANG, BUEA, SOA"
+        },
+        "distanceMinutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "loyerMensuelFcfa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verifie": {
+          "type": "boolean"
+        },
+        "placesRestantes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "visiteDisponible": {
+          "type": "boolean"
+        },
+        "equipements": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "EAU_INCLUSE",
+              "EAU_COURANTE",
+              "FORAGE",
+              "ELECTRICITE_PREPAYEE",
+              "COMPTEUR_INDIVIDUEL",
+              "DOUCHE_INTERNE",
+              "ESPACE_CUISINE",
+              "GARDIEN",
+              "SECURITE_24H",
+              "PARKING"
+            ]
+          }
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

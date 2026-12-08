@@ -1,0 +1,228 @@
+# PROD : une VM, Docker Compose + Traefik (décision du 1er décembre 2026, documentation/adr/0001).
+# Déploiement : ansible-playbook -i ansible/inventaire.ini ansible/deploy.yml
+# Essai « à blanc » en local : docker compose -f docker-compose.prod.yml --env-file ../.env config
+# Socle sans aucun port publié : seul Traefik écoute (80, 443). Secrets dans .env, jamais versionné.
+
+name: logecampus-prod
+
+x-service: &service
+  env_file: .env
+  restart: unless-stopped
+  environment: &env-service
+    DB_HOST: postgres
+    MONGO_HOST: mongo
+    ES_HOST: elasticsearch
+    REDIS_HOST: redis
+    KAFKA_BOOTSTRAP: kafka:9092
+    RABBITMQ_HOST: rabbitmq
+    CONSUL_HOST: consul
+    MINIO_URL: http://minio:9000
+    SMTP_HOST: ${SMTP_HOST:?SMTP_HOST obligatoire en PROD}
+    KEYCLOAK_ISSUER: https://auth.${DOMAINE}/realms/logecampus
+    KEYCLOAK_URL: http://keycloak:8080
+    KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/logecampus/protocol/openid-connect/token
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/logecampus/protocol/openid-connect/certs
+  depends_on: [postgres, mongo, redis, kafka, rabbitmq, consul, keycloak]
+
+services:
+  traefik:
+    image: traefik:v3.2
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+    ports: ["80:80", "443:443"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    restart: unless-stopped
+
+  # --- Socle (aucun port publié) ---
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${DB_USER:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD obligatoire}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init-bases.sql:/docker-entrypoint-initdb.d/01-init-bases.sql:ro
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  kafka:
+    image: apache/kafka:3.8.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes: [kafka-data:/var/lib/kafka/data]
+    restart: unless-stopped
+
+  kafka-topics:
+    image: apache/kafka:3.8.0
+    depends_on: [kafka]
+    volumes: [./kafka/create-topics.sh:/create-topics.sh:ro]
+    entrypoint: ["sh", "/create-topics.sh", "kafka:9092"]
+    restart: "no"
+
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD obligatoire}
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start", "--import-realm"]
+    env_file: .env
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD obligatoire}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${DB_USER}
+      KC_DB_PASSWORD: ${DB_PASSWORD}
+      KC_HOSTNAME: https://auth.${DOMAINE}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+    volumes: [./keycloak/realm-logecampus.json:/opt/keycloak/data/import/realm-logecampus.json:ro]
+    depends_on: [postgres]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.auth.rule=Host(`auth.${DOMAINE}`)
+      - traefik.http.routers.auth.tls.certresolver=le
+      - traefik.http.services.auth.loadbalancer.server.port=8080
+    restart: unless-stopped
+
+  minio:
+    # minio/minio n'est plus distribué sur Docker Hub ; image Chainguard figée par empreinte (seul « latest » est publié).
+    image: cgr.dev/chainguard/minio@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?MINIO_PASSWORD obligatoire}
+    volumes: [minio-data:/data]
+    restart: unless-stopped
+
+  consul:
+    image: hashicorp/consul:1.19
+    command: ["agent", "-dev", "-client=0.0.0.0"]
+    restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx1g
+    volumes: [es-data:/usr/share/elasticsearch/data]
+    restart: unless-stopped
+
+  # Simulateur Mobile Money tant que les API des opérateurs ne sont pas agréées (architecture.md, 4).
+  momo-simulateur:
+    image: ${REGISTRE}/logecampus-momo-simulateur:${VERSION}
+    environment:
+      MOMO_SECRET: ${MOMO_SECRET:?MOMO_SECRET obligatoire}
+    restart: unless-stopped
+
+  # --- Application ---
+  web:
+    image: ${REGISTRE}/logecampus-web:${VERSION}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.web.rule=Host(`${DOMAINE}`)
+      - traefik.http.routers.web.tls.certresolver=le
+    restart: unless-stopped
+
+  gateway:
+    <<: *service
+    image: ${REGISTRE}/logecampus-gateway:${VERSION}
+    environment:
+      <<: *env-service
+      CORS_ORIGINS: https://${DOMAINE}
+    depends_on: [consul, redis]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.api.rule=Host(`${DOMAINE}`) && PathPrefix(`/api`)
+      - traefik.http.routers.api.tls.certresolver=le
+      - traefik.http.services.api.loadbalancer.server.port=8080
+
+  utilisateur-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-utilisateur-service:${VERSION}
+    environment:
+      <<: *env-service
+      KEYCLOAK_ADMIN_ACTIF: "true"
+      KEYCLOAK_CLIENT_SECRET: ${KC_SECRET_UTILISATEUR:?}
+
+  logement-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-logement-service:${VERSION}
+
+  recherche-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-recherche-service:${VERSION}
+
+  bail-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-bail-service:${VERSION}
+
+  paiement-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-paiement-service:${VERSION}
+    environment:
+      <<: *env-service
+      SERVICE_CLIENT_ID: paiement-service
+      SERVICE_CLIENT_SECRET: ${KC_SECRET_PAIEMENT:?}
+
+  maintenance-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-maintenance-service:${VERSION}
+    environment:
+      <<: *env-service
+      SERVICE_CLIENT_ID: maintenance-service
+      SERVICE_CLIENT_SECRET: ${KC_SECRET_MAINTENANCE:?}
+
+  cite-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-cite-service:${VERSION}
+
+  notification-service:
+    <<: *service
+    image: ${REGISTRE}/logecampus-notification-service:${VERSION}
+    environment:
+      <<: *env-service
+      SERVICE_CLIENT_ID: notification-service
+      SERVICE_CLIENT_SECRET: ${KC_SECRET_NOTIFICATION:?}
+      NOTIFICATION_ANNUAIRE: keycloak
+
+volumes:
+  letsencrypt:
+  postgres-data:
+  mongo-data:
+  kafka-data:
+  rabbitmq-data:
+  minio-data:
+  es-data:

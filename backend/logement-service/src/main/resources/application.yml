@@ -1,0 +1,69 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    name: logement-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/logement
+    username: ${DB_USER:logecampus}
+    password: ${DB_PASSWORD:logecampus}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      # Au-delà de la taille métier (logecampus.photos.taille-max) pour renvoyer un 413 explicite.
+      max-file-size: 10MB
+      max-request-size: 12MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: logement-service
+      auto-offset-reset: earliest
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:logecampus}
+    password: ${RABBITMQ_PASSWORD:logecampus}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/logecampus}
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+
+logecampus:
+  securite:
+    chemins-publics: 
+  photos:
+    # RG-15 : images uniquement, 6 photos par annonce, 5 Mo (valeurs proposées, paramétrables).
+    nombre-max: ${PHOTOS_NOMBRE_MAX:6}
+    taille-max: ${PHOTOS_TAILLE_MAX:5MB}
+    largeur-vignette: 320
+    largeur-moyenne: 1024
+    validite-url: PT12H
+  minio:
+    url: ${MINIO_URL:http://localhost:9000}
+    utilisateur: ${MINIO_USER:logecampus}
+    mot-de-passe: ${MINIO_PASSWORD:}
+    bucket-photos: photos
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    url: /openapi.yaml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

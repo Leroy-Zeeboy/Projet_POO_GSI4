@@ -1,0 +1,33 @@
+# SonarQube (S1) : analyse du backend si le serveur est configuré (secrets SONAR_TOKEN et SONAR_HOST_URL).
+name: qualite
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    paths: ['backend/**']
+
+jobs:
+  sonar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Analyse SonarQube
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::warning::SONAR_TOKEN absent : analyse SonarQube ignorée."
+            exit 0
+          fi
+          mvn -B -f backend/pom.xml verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar \
+            -Dsonar.projectKey=logecampus -Dsonar.projectName=LogeCampus

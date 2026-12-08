@@ -1,0 +1,63 @@
+# Tests de bout en bout (S3) : Newman (parcours API 1 et 2) et Cypress (parcours bailleur) contre TEST,
+# après chaque déploiement de develop, ou à la demande. Variables du dépôt : TEST_URL_API, TEST_URL_WEB.
+name: e2e
+
+on:
+  workflow_run:
+    workflows: [images]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+jobs:
+  newman:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE: ${{ vars.TEST_URL_API }}
+      KEYCLOAK: ${{ vars.TEST_URL_KEYCLOAK }}
+      DEMO_MOT_DE_PASSE: ${{ secrets.DEMO_MOT_DE_PASSE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parcours API
+        run: |
+          if [ -z "$BASE" ]; then echo "::warning::TEST_URL_API absent : Newman ignoré."; exit 0; fi
+          npx --yes newman@6 run tests/newman/logecampus.postman_collection.json \
+            -e tests/newman/environnement-test.json \
+            --env-var base="$BASE" --env-var keycloak="$KEYCLOAK" --env-var motDePasse="$DEMO_MOT_DE_PASSE" \
+            --delay-request 1000 --reporters cli,junit --reporter-junit-export resultats/newman.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newman
+          path: resultats/
+          if-no-files-found: ignore
+
+  cypress:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CYPRESS_BASE_URL: ${{ vars.TEST_URL_WEB }}
+      CYPRESS_MOT_DE_PASSE: ${{ secrets.DEMO_MOT_DE_PASSE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parcours bailleur
+        working-directory: tests/cypress
+        run: |
+          if [ -z "$CYPRESS_BASE_URL" ]; then echo "::warning::TEST_URL_WEB absent : Cypress ignoré."; exit 0; fi
+          npm install --no-audit --no-fund
+          npx cypress run --config baseUrl="$CYPRESS_BASE_URL"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: cypress
+          path: tests/cypress/cypress/screenshots
+          if-no-files-found: ignore

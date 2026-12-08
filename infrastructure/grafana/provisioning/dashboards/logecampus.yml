@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: LogeCampus
+    folder: LogeCampus
+    type: file
+    options:
+      path: /var/lib/grafana/tableaux

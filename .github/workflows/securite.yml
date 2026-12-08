@@ -1,0 +1,49 @@
+# Sécurité (S6, CdC 6.3) : Trivy sur les dépendances et la configuration à chaque PR,
+# OWASP ZAP (analyse de base) contre TEST chaque nuit ou à la demande (variable TEST_URL_API).
+name: securite
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  trivy-depot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy — dépendances, secrets et configuration (Dockerfile, Compose)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: .trivyignore
+          skip-dirs: node_modules,frontend-web/node_modules,mobile/node_modules
+
+  zap:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CIBLE: ${{ vars.TEST_URL_API }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cible présente ?
+        id: cible
+        run: |
+          if [ -z "$CIBLE" ]; then echo "::warning::TEST_URL_API absent : ZAP ignoré."; echo "ok=false" >> "$GITHUB_OUTPUT";
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: OWASP ZAP — analyse de base
+        if: steps.cible.outputs.ok == 'true'
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ env.CIBLE }}/api/catalogue/logements
+          rules_file_name: .zap/regles.tsv
+          allow_issue_writing: false
+          fail_action: true

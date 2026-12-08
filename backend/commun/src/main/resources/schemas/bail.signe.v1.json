@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logecampus.cm/schemas/bail.signe/v1.json",
+  "title": "bail.signe",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "bail.signe"
+    },
+    "version": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "bailId",
+        "logementId",
+        "etudiantId",
+        "bailleurId",
+        "loyerMensuelFcfa",
+        "cautionFcfa",
+        "dateDebut",
+        "dureeMois"
+      ],
+      "properties": {
+        "bailId": {
+          "type": "string"
+        },
+        "logementId": {
+          "type": "string"
+        },
+        "etudiantId": {
+          "type": "string"
+        },
+        "bailleurId": {
+          "type": "string"
+        },
+        "loyerMensuelFcfa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cautionFcfa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dateDebut": {
+          "type": "string",
+          "format": "date"
+        },
+        "dureeMois": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "penaliteRetardFcfa": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Facultatif : pénalité de retard fixée dans le bail (EF-39, RG-11) ; 0 si absente"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

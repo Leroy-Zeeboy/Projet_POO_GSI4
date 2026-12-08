@@ -1,0 +1,103 @@
+<mxfile host="Electron" agent="LogeCampus">
+  <diagram id="cas-payer-loyer" name="cas-payer-loyer">
+    <mxGraphModel dx="1746" dy="968" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" parent="1" style="text;html=1;align=left;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#0D573A;" value="Cas d&#39;utilisation - Payer le loyer" vertex="1">
+          <mxGeometry height="30" width="1300" x="40" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Payer le loyer&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="207" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Choisir un mois ou une année" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" edge="1" parent="1" source="c3" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c4" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Payer par Mobile Money" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" edge="1" parent="1" source="c3" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c6" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Émettre la quittance numérotée" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" edge="1" parent="1" source="c3" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c8" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Réessayer le paiement" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="324" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" edge="1" parent="1" source="c10" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c3" value="«extend»&lt;br&gt;[paiement en échec]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Consulter ses paiements&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Télécharger une quittance&amp;nbsp;" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="426" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" edge="1" parent="1" source="c13" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c12" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Exporter l&#39;historique" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="504" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" edge="1" parent="1" source="c15" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c12" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="&lt;b&gt;Relancer le locataire&lt;/b&gt;" vertex="1">
+          <mxGeometry height="64" width="260" x="300" y="684" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Appliquer la pénalité de retard" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="606" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" edge="1" parent="1" source="c18" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c17" value="«extend»&lt;br&gt;[après le délai de grâce]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAF5EE;strokeColor=#14764F;fontColor=#152A22;" value="Envoyer la relance" vertex="1">
+          <mxGeometry height="56" width="250" x="680" y="762" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" edge="1" parent="1" source="c17" style="html=1;endArrow=open;dashed=1;labelBackgroundColor=#FFFFFF;fontSize=10;" target="c20" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fillColor=none;fontStyle=1;" value="LogeCampus" vertex="1">
+          <mxGeometry height="805" width="690" x="276" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Étudiant inscrit" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="338" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" edge="1" parent="1" source="c23" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" edge="1" parent="1" source="c23" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c12" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#5B6B64;fontColor=#152A22;" value="«system»&lt;br&gt;&lt;b&gt;Opérateur Mobile Money&lt;/b&gt;&lt;br&gt;MTN MoMo, Orange Money" vertex="1">
+          <mxGeometry height="70" width="220" x="1060" y="161" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#5B6B64;fontColor=#152A22;" value="«system»&lt;br&gt;&lt;b&gt;Horloge&lt;/b&gt;&lt;br&gt;(tâches planifiées)" vertex="1">
+          <mxGeometry height="70" width="220" x="1060" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#5B6B64;fontColor=#152A22;" value="«system»&lt;br&gt;&lt;b&gt;Passerelle SMS et e-mail&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="220" x="1060" y="748" as="geometry" />
+        </mxCell>
+        <mxCell id="c29" edge="1" parent="1" source="c6" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c26" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" edge="1" parent="1" source="c17" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c27" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" edge="1" parent="1" source="c20" style="html=1;endArrow=none;strokeColor=#5B6B64;" target="c28" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF6DB;strokeColor=#C9A43F;align=left;spacingLeft=6;fontSize=11;" value="Loyer annuel = loyer mensuel × 12 (RG-11). Relances à J-3, J+1 et J+7. Un paiement confirmé crédite le solde virtuel du bailleur (EF-40)." vertex="1">
+          <mxGeometry height="60" width="690" x="270" y="880" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

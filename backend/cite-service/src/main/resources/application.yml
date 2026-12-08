@@ -1,0 +1,85 @@
+server:
+  port: ${PORT:8087}
+
+spring:
+  application:
+    name: cite-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/cite
+    username: ${DB_USER:logecampus}
+    password: ${DB_PASSWORD:logecampus}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: ${CITE_TAILLE_MAX_FICHIER:5MB}
+      max-request-size: ${CITE_TAILLE_MAX_REQUETE:6MB}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: cite-service
+      auto-offset-reset: earliest
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:logecampus}
+    password: ${RABBITMQ_PASSWORD:logecampus}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/logecampus}
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+
+logecampus:
+  securite:
+    chemins-publics: 
+  # Paramétrage de la cité (EF-61). Les pondérations sont figées dans chaque session à sa création (RG-14).
+  cite:
+    ponderations:
+      inscription-active: ${CITE_POIDS_INSCRIPTION:40}
+      eloignement: ${CITE_POIDS_ELOIGNEMENT:35}
+      situation-sociale: ${CITE_POIDS_SITUATION_SOCIALE:25}
+    plafond-eloignement-km: ${CITE_PLAFOND_ELOIGNEMENT_KM:300}
+    delai-acceptation: ${CITE_DELAI_ACCEPTATION:72h}
+    photos-max: ${CITE_PHOTOS_MAX:6}
+    taille-max-fichier: ${CITE_TAILLE_MAX_FICHIER:5MB}
+    expiration:
+      frequence: ${CITE_FREQUENCE_EXPIRATION:15m}
+    checklist:
+      - { code: PORTE, libelle: "Porte et serrure" }
+      - { code: FENETRES, libelle: "Fenêtres et volets" }
+      - { code: MURS, libelle: "Murs et plafond" }
+      - { code: SOL, libelle: "Sol" }
+      - { code: LIT, libelle: "Lit et matelas" }
+      - { code: MOBILIER, libelle: "Bureau, chaise et placard" }
+      - { code: ELECTRICITE, libelle: "Prises, interrupteurs et éclairage" }
+      - { code: PLOMBERIE, libelle: "Lavabo, robinetterie et douche" }
+      - { code: CLES, libelle: "Clés remises" }
+  # Pièces justificatives et photos : bucket MinIO privé (AGENTS.md, section 10). mode « simule » en TEST.
+  stockage:
+    mode: ${STOCKAGE_MODE:minio}
+    url: ${MINIO_URL:http://localhost:9000}
+    utilisateur: ${MINIO_USER:logecampus}
+    mot-de-passe: ${MINIO_PASSWORD:logecampus-minio}
+    bucket: ${CITE_BUCKET:cite-prive}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    url: /openapi.yaml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
