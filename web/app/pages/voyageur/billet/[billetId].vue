@@ -144,13 +144,13 @@ async function addToWallet() {
       <div class="grid grid-cols-2 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
         <div>
           <p class="text-sm text-gray-500">DÉPART</p>
-          <p class="font-semibold text-gray-900">{{ ligne.value.gareDepart.nom }}</p>
-          <p class="text-sm text-gray-500">{{ ligne.value.gareDepart.ville }}</p>
+          <p class="font-semibold text-gray-900">{{ ligne.gareDepart.nom }}</p>
+          <p class="text-sm text-gray-500">{{ ligne.gareDepart.ville }}</p>
         </div>
         <div class="text-right">
           <p class="text-sm text-gray-500">ARRIVÉE</p>
-          <p class="font-semibold text-gray-900">{{ ligne.value.gareArrivee.nom }}</p>
-          <p class="text-sm text-gray-500">{{ ligne.value.gareArrivee.ville }}</p>
+          <p class="font-semibold text-gray-900">{{ ligne.gareArrivee.nom }}</p>
+          <p class="text-sm text-gray-500">{{ ligne.gareArrivee.ville }}</p>
         </div>
       </div>
 
@@ -159,7 +159,7 @@ async function addToWallet() {
         <div class="space-y-2">
           <div class="flex justify-between">
             <span class="text-gray-500">Ligne</span>
-            <span class="font-medium">{{ ligne.value.nom }}</span>
+            <span class="font-medium">{{ ligne.nom }}</span>
           </div>
           <div class="flex justify-between">
             <span class="text-gray-500">Date & Heure</span>
@@ -167,19 +167,19 @@ async function addToWallet() {
           </div>
           <div class="flex justify-between">
             <span class="text-gray-500">Durée</span>
-            <span class="font-medium">{{ formatDuration(ligne.value.dureeEstimeeMinutes) }}</span>
+            <span class="font-medium">{{ formatDuration(ligne.dureeEstimeeMinutes) }}</span>
           </div>
         </div>
         <div class="space-y-2 text-right">
           <div class="flex justify-between">
             <span class="text-gray-500">Bus</span>
-            <span class="font-medium">{{ bus.value.immatriculation }}</span>
+            <span class="font-medium">{{ bus.immatriculation }}</span>
           </div>
           <div class="flex justify-between">
             <span class="text-gray-500">Classe</span>
             <span class="font-medium">
-              <Badge :variant="bus.value.classe === 'VIP' ? 'success' : 'default'" size="sm">
-                {{ bus.value.classe }}
+              <Badge :variant="bus.classe === 'VIP' ? 'success' : 'default'" size="sm">
+                {{ bus.classe }}
               </Badge>
             </span>
           </div>

@@ -1,4 +1,4 @@
-<script setup lang="ts>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { Card, Button, Badge, Input, Select, Modal } from '~/components/ui'
 
@@ -86,10 +86,10 @@ function createBus() {
           <Select v-model="form.agenceId" :options="agences.map(a => ({ value: a.id, label: a.nom }))" label="Agence" required />
         </div>
         <Input v-model="form.dateAchat" type="date" label="Date d'achat" :value="new Date().toISOString().split('T')[0]" required />
-        <template #footer>
+        <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
           <Button variant="secondary" type="button" @click="showCreateModal = false">Annuler</Button>
           <Button type="submit" variant="primary">Ajouter</Button>
-        </template>
+        </div>
       </form>
     </Modal>
   </div>

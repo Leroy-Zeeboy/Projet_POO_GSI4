@@ -1,4 +1,4 @@
-<script setup lang="ts>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { Card, Button, Badge, Input, Select, Modal } from '~/components/ui'
 
@@ -71,7 +71,7 @@ function createLigne() {
               <td class="py-3 px-3 font-medium">{{ l.nom }}</td>
               <td class="py-3 px-3">{{ l.gareDepart }} → {{ l.gareArrivee }}</td>
               <td class="py-3 px-3">{{ l.distance }} km</td>
-              <td class="py-3 px-3">{{ Math.floor(l.duree / 60 }}h{{ (l.duree % 60).toString().padStart(2, '0') }}</td>
+              <td class="py-3 px-3">{{ Math.floor(l.duree / 60) }}h{{ (l.duree % 60).toString().padStart(2, '0') }}</td>
               <td class="py-3 px-3 font-medium text-purple-600">{{ l.tarifVip.toLocaleString('fr-FR') }} FCFA</td>
               <td class="py-3 px-3 font-medium">{{ l.tarifClassique.toLocaleString('fr-FR') }} FCFA</td>
               <td class="py-3 px-3"><Badge :variant="l.active ? 'success' : 'danger'" :dot="true">{{ l.active ? 'Active' : 'Inactive' }}</Badge></td>
@@ -98,10 +98,10 @@ function createLigne() {
           <Input v-model.number="form.tarifVip" type="number" label="Tarif VIP (FCFA)" required />
           <Input v-model.number="form.tarifClassique" type="number" label="Tarif Classique (FCFA)" required />
         </div>
-        <template #footer>
+        <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
           <Button variant="secondary" type="button" @click="showCreateModal = false">Annuler</Button>
           <Button type="submit" variant="primary">Créer</Button>
-        </template>
+        </div>
       </form>
     </Modal>
   </div>

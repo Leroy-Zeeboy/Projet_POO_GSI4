@@ -1,4 +1,4 @@
-<script setup lang="ts>
+<script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import { useAuth } from '~/composables/useAuth'
 import { useRouter } from 'vue-router'

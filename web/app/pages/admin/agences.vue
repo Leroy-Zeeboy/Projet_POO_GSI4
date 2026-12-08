@@ -1,4 +1,4 @@
-<script setup lang="ts>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { Card, Button, Badge, Input, Modal } from '~/components/ui'
 
@@ -104,10 +104,10 @@ function toggleActive(agence: any) {
           <Input v-model="form.telephone" type="tel" label="Téléphone" required />
           <Input v-model="form.email" type="email" label="Email" required />
         </div>
-        <template #footer>
+        <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
           <Button variant="secondary" type="button" @click="showCreateModal = false">Annuler</Button>
           <Button type="submit" variant="primary">Créer</Button>
-        </template>
+        </div>
       </form>
     </Modal>
   </div>

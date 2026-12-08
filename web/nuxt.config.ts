@@ -2,6 +2,8 @@
 export default defineNuxtConfig({
   devtools: { enabled: true },
 
+  srcDir: 'app/',
+
   modules: [
     '@pinia/nuxt',
     '@nuxtjs/tailwindcss',

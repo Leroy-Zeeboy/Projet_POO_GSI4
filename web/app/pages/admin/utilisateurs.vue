@@ -1,4 +1,4 @@
-<script setup lang="ts>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { Card, Button, Badge, Input, Select } from '~/components/ui'
 

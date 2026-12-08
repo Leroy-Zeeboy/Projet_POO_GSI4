@@ -136,7 +136,7 @@ const steps = [
     <Card v-if="currentStep === 2" class="p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold text-gray-900">Choisir le départ</h2>
-        <Button variant="ghost" size="sm" @click="currentStep.value = 1">Modifier recherche</Button>
+        <Button variant="ghost" size="sm" @click="currentStep = 1">Modifier recherche</Button>
       </div>
       <Loading v-if="trajetStore.isLoading" variant="skeleton" />
       <div v-else class="space-y-3">
@@ -169,7 +169,7 @@ const steps = [
     <Card v-if="currentStep === 3" class="p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold text-gray-900">Choisir le siège</h2>
-        <Button variant="ghost" size="sm" @click="currentStep.value = 2">Changer trajet</Button>
+        <Button variant="ghost" size="sm" @click="currentStep = 2">Changer trajet</Button>
       </div>
       <div v-if="selectedDepart" class="mb-4 p-3 bg-gray-50 rounded-lg text-sm">
         <p class="font-medium">{{ selectedDepart.placesDisponibles }} places disponibles</p>
@@ -198,9 +198,9 @@ const steps = [
     <Card v-if="currentStep === 4" class="p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold text-gray-900">Informations passager</h2>
-        <Button variant="ghost" size="sm" @click="currentStep.value = 3">Changer siège</Button>
+        <Button variant="ghost" size="sm" @click="currentStep = 3">Changer siège</Button>
       </div>
-      <form @submit.prevent="currentStep.value = 5" class="space-y-4">
+      <form @submit.prevent="currentStep = 5" class="space-y-4">
         <div class="grid grid-cols-2 gap-4">
           <Input v-model="passengerForm.nom" label="Nom" required />
           <Input v-model="passengerForm.prenom" label="Prénom" required />
@@ -215,7 +215,7 @@ const steps = [
           <Input v-model="passengerForm.contactUrgenceTelephone" type="tel" label="Tél contact" placeholder="+237 6XX XX XX XX" required />
         </div>
         <div class="flex gap-3">
-          <Button variant="secondary" type="button" @click="currentStep.value = 3">Retour</Button>
+          <Button variant="secondary" type="button" @click="currentStep = 3">Retour</Button>
           <Button type="submit" variant="primary" fullWidth>Continuer</Button>
         </div>
       </form>
@@ -225,7 +225,7 @@ const steps = [
     <Card v-if="currentStep === 5" class="p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold text-gray-900">Paiement</h2>
-        <Button variant="ghost" size="sm" @click="currentStep.value = 4">Retour</Button>
+        <Button variant="ghost" size="sm" @click="currentStep = 4">Retour</Button>
       </div>
 
       <div class="space-y-4">
@@ -255,7 +255,7 @@ const steps = [
         </div>
 
         <div class="flex gap-3">
-          <Button variant="secondary" @click="currentStep.value = 4">Retour</Button>
+          <Button variant="secondary" @click="currentStep = 4">Retour</Button>
           <Button variant="primary" @click="confirmSale" fullWidth>Confirmer la vente</Button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-<script setup lang="ts>
+<script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { Card, Button, Badge, Input, Select, Modal } from '~/components/ui'
 

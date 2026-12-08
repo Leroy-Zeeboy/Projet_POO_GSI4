@@ -335,7 +335,7 @@ const steps = [
       </div>
 
       <div class="flex gap-3 mt-6">
-        <Button variant="secondary" @click="currentStep.value = 1" fullWidth>
+        <Button variant="secondary" @click="currentStep = 1" fullWidth>
           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>
@@ -406,7 +406,7 @@ const steps = [
     <!-- Error State -->
     <div v-if="paiementStore.error && currentStep !== 4" class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700" role="alert">
       {{ paiementStore.error }}
-      <Button variant="outline" size="sm" class="mt-2" @click="currentStep.value = 2">
+      <Button variant="outline" size="sm" class="mt-2" @click="currentStep = 2">
         Réessayer
       </Button>
     </div>
