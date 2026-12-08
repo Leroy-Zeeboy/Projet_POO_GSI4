@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:voyagecam_mobile/core/security/secure_storage_service.dart';
 
 class BilletPage extends ConsumerWidget {
   final String billetId;
@@ -17,7 +20,9 @@ class BilletPage extends ConsumerWidget {
       passagerPrenom: 'Jean',
       passagerTelephone: '690 00 00 00',
       passagerCni: '123456789',
-      qrCode: '{"billetId":"$billetId","departId":"dep1","signature":"HMAC123"}',
+      contactUrgenceNom: 'Dupont Marie',
+      contactUrgenceTelephone: '699 00 00 00',
+      qrCode: _generateQRCode(billetId, 'dep1'),
       statut: 'EMIS',
       dateEmission: DateTime.now(),
       dateDepart: DateTime.now().add(const Duration(days: 1)),
@@ -75,6 +80,7 @@ class BilletPage extends ConsumerWidget {
                     _buildInfoRow('Passager', '${billet.passagerPrenom} ${billet.passagerNom}'),
                     _buildInfoRow('Téléphone', billet.passagerTelephone),
                     _buildInfoRow('CNI', billet.passagerCni),
+                    _buildInfoRow('Contact urgence', '${billet.contactUrgenceNom} - ${billet.contactUrgenceTelephone}'),
                   ],
                 ),
               ),
@@ -127,6 +133,30 @@ class BilletPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  String _generateQRCode(String billetId, String departId) {
+    final data = {
+      'billetId': billetId,
+      'departId': departId,
+      'nom': 'Dupont',
+      'prenom': 'Jean',
+      'cni': '123456789',
+      'siege': '12',
+      'contactUrgence': '699 00 00 00',
+      // In real app, add HMAC signature here
+    };
+    return jsonEncode(data);
+  }
+
+  Widget _buildQRCode(String data) {
+    return QrImageView(
+      data: data,
+      version: QrVersions.auto,
+      size: 200.0,
+      backgroundColor: Colors.white,
+      errorCorrectionLevel: QrErrorCorrectLevel.M,
     );
   }
 
@@ -189,16 +219,6 @@ class BilletPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildQRCode(String data) {
-    // In real app, use qr_flutter package
-    return Container(
-      width: 200,
-      height: 200,
-      color: Colors.grey[200],
-      child: const Center(child: Icon(Icons.qr_code, size: 100, color: Colors.grey)),
-    );
-  }
-
   String _formatDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
@@ -212,6 +232,8 @@ class _MockBillet {
   final String passagerPrenom;
   final String passagerTelephone;
   final String passagerCni;
+  final String contactUrgenceNom;
+  final String contactUrgenceTelephone;
   final String qrCode;
   final String statut;
   final DateTime dateEmission;
@@ -228,6 +250,8 @@ class _MockBillet {
     required this.passagerPrenom,
     required this.passagerTelephone,
     required this.passagerCni,
+    required this.contactUrgenceNom,
+    required this.contactUrgenceTelephone,
     required this.qrCode,
     required this.statut,
     required this.dateEmission,

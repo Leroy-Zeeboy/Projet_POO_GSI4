@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Allow HTTP for local development (10.0.2.2 = Android emulator host) -->
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+    </domain-config>
+
+    <domain-config>
+        <!-- Production API domain with certificate pinning -->
+        <domain includeSubdomains="true">api.voyagecam.com</domain>
+
+        <!-- Pin set with primary and backup pins -->
+        <pin-set expiration="2027-12-31">
+            <!-- Primary pin (SHA-256 of Subject Public Key Info) -->
+            <pin algorithm="SHA-256">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</pin>
+            <!-- Backup pin -->
+            <pin algorithm="SHA-256">BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=</pin>
+        </pin-set>
+
+        <!-- Allow system CAs as fallback for development -->
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <debug-overrides>
+        <!-- Allow user-installed CAs in debug builds for Charles/Fiddler proxy -->
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

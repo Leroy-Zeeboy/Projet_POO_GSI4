@@ -40,7 +40,17 @@ class ScansLocaux extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-@DriftDatabase(tables: [BilletsLocaux, ScansLocaux])
+// Schema v2: Sync metadata for conflict resolution
+class SyncMetadata extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+@DriftDatabase(tables: [BilletsLocaux, ScansLocaux, SyncMetadata])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase() : super(_openConnection());
 
@@ -48,7 +58,24 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase.test() : super(openTestConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from == 1 && to >= 2) {
+            // Add SyncMetadata table
+            await m.createTable(syncMetadata);
+          }
+        },
+        beforeOpen: (details) async {
+          // Enable foreign keys
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
+      );
 
   static LocalDatabase? _instance;
   static LocalDatabase get instance => _instance ??= LocalDatabase();
@@ -87,6 +114,19 @@ class LocalDatabase extends _$LocalDatabase {
     final cutoff = DateTime.now().subtract(olderThan);
     return (delete(scansLocaux)..where((t) => t.createdAt.isSmallerThanValue(cutoff))).go();
   }
+
+  // Sync Metadata (schema v2)
+  Future<void> setSyncMetadata(String key, String value) =>
+      into(syncMetadata).insertOnConflictUpdate(SyncMetadataCompanion(
+        key: Value(key),
+        value: Value(value),
+        updatedAt: Value(DateTime.now()),
+      ));
+
+  Future<String?> getSyncMetadata(String key) =>
+      (select(syncMetadata)..where((t) => t.key.equals(key))).getSingleOrNull().then((v) => v?.value);
+
+  Future<void> clearSyncMetadata() => delete(syncMetadata).go();
 }
 
 LazyDatabase _openConnection() {
