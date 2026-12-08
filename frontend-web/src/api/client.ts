@@ -38,6 +38,8 @@ export interface OptionsApi {
   idempotence?: string
   /** Réponse binaire (PDF). */
   binaire?: boolean
+  /** Route publique (création de compte) : aucun jeton, même périmé, n'est joint. */
+  public?: boolean
 }
 
 export interface ReponseBrute {
@@ -47,11 +49,18 @@ export interface ReponseBrute {
 
 export type Transport = (methode: string, url: string, corps: unknown, entetes: Record<string, string>) => Promise<ReponseBrute>
 
-let fournisseurJeton: () => string | null = () => null
+let fournisseurJeton: () => string | null | Promise<string | null> = () => null
 let transportBouchons: Transport | null = null
 
+/** Appelé quand le serveur refuse le jeton (401) ; vrai si un nouveau jeton permet de rejouer la requête. */
+let gestionnaireRefus: () => Promise<boolean> = async () => false
+
+export function definirGestionnaireRefus(gestionnaire: () => Promise<boolean>) {
+  gestionnaireRefus = gestionnaire
+}
+
 /** Le store de session fournit le jeton ; évite une dépendance circulaire client → store. */
-export function definirFournisseurJeton(fournisseur: () => string | null) {
+export function definirFournisseurJeton(fournisseur: () => string | null | Promise<string | null>) {
   fournisseurJeton = fournisseur
 }
 
@@ -94,18 +103,30 @@ async function transportReseau(methode: string, url: string, corps: unknown, ent
 export async function api<T>(chemin: string, options: OptionsApi = {}): Promise<T> {
   const methode = options.methode ?? 'GET'
   const url = construireUrl(chemin, options.requete)
-  const entetes: Record<string, string> = {}
-  const jeton = fournisseurJeton()
-  if (jeton) entetes.Authorization = `Bearer ${jeton}`
-  if (options.idempotence) entetes['Idempotency-Key'] = options.idempotence
 
-  let reponse: ReponseBrute
-  try {
-    reponse = transportBouchons
-      ? await transportBouchons(methode, url, options.corps, entetes)
-      : await transportReseau(methode, url, options.corps, entetes, options.binaire)
-  } catch {
-    throw new ErreurApi(0, 'Connexion impossible. Vérifiez votre réseau puis réessayez.')
+  async function envoyer(): Promise<{ reponse: ReponseBrute; avecJeton: boolean }> {
+    const entetes: Record<string, string> = {}
+    // Le fournisseur renouvelle le jeton s'il est sur le point d'expirer.
+    const jeton = options.public ? null : await fournisseurJeton()
+    if (jeton) entetes.Authorization = `Bearer ${jeton}`
+    if (options.idempotence) entetes['Idempotency-Key'] = options.idempotence
+    try {
+      const reponse = transportBouchons
+        ? await transportBouchons(methode, url, options.corps, entetes)
+        : await transportReseau(methode, url, options.corps, entetes, options.binaire)
+      return { reponse, avecJeton: jeton !== null }
+    } catch {
+      throw new ErreurApi(0, 'Connexion impossible. Vérifiez votre réseau puis réessayez.')
+    }
+  }
+
+  const premier = await envoyer()
+  let reponse = premier.reponse
+  // Jeton refusé (expiré côté serveur, clés Keycloak changées) : on le renouvelle ou on l'oublie, puis on rejoue une
+  // fois. Sans cela, un jeton invalide gardé par le navigateur ferait échouer jusqu'aux pages publiques.
+  if (reponse.statut === 401 && premier.avecJeton) {
+    await gestionnaireRefus()
+    reponse = (await envoyer()).reponse
   }
 
   if (reponse.statut >= 400 || reponse.statut === 0) {

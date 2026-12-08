@@ -18,6 +18,12 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./postgres/init-bases.sql:/docker-entrypoint-initdb.d/01-init-bases.sql:ro
     ports: ["5432:5432"]
+    # Les services n'attaquent la base qu'une fois prête (sinon ils s'arrêtent au démarrage simultané).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   mongo:
     profiles: [socle]
@@ -67,6 +73,7 @@ services:
     ports: ["5672:5672", "15672:15672"]
 
   keycloak:
+    restart: on-failure
     profiles: [socle]
     image: quay.io/keycloak/keycloak:26.0
     command: ["start-dev", "--import-realm", "--http-port=8180"]
@@ -82,12 +89,14 @@ services:
       KC_DB_USERNAME: ${DB_USER:-logecampus}
       KC_DB_PASSWORD: ${DB_PASSWORD:-logecampus}
       # Émetteur des jetons identique pour le navigateur et les services (localhost:8180).
-      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
     volumes: [./keycloak/realm-logecampus.json:/opt/keycloak/data/import/realm-logecampus.json:ro]
-    depends_on: [postgres]
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports: ["8180:8180"]
 
   minio:
@@ -130,18 +139,20 @@ services:
     ports: ["8090:8090"]
 
   gateway:
+    restart: on-failure
     profiles: [services, gateway]
     build: ../backend/gateway
     environment:
       REDIS_HOST: redis
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
     ports: ["8080:8080"]
     depends_on: [consul, redis]
 
   utilisateur-service:
+    restart: on-failure
     profiles: [services, utilisateur]
     build: ../backend/utilisateur-service
     env_file:
@@ -155,7 +166,7 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
       MINIO_URL: http://minio:9000
@@ -164,8 +175,17 @@ services:
       KEYCLOAK_URL: http://keycloak:8180
       KEYCLOAK_CLIENT_SECRET: ${KC_SECRET_UTILISATEUR:-a-remplacer-hors-dev}
     ports: ["8081:8081"]
-    depends_on: [postgres, kafka, rabbitmq, consul]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      consul:
+        condition: service_started
   logement-service:
+    restart: on-failure
     profiles: [services, logement]
     build: ../backend/logement-service
     env_file:
@@ -179,13 +199,22 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
       MINIO_URL: http://minio:9000
     ports: ["8082:8082"]
-    depends_on: [postgres, kafka, rabbitmq, consul]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      consul:
+        condition: service_started
   recherche-service:
+    restart: on-failure
     profiles: [services, recherche]
     build: ../backend/recherche-service
     env_file:
@@ -199,12 +228,21 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
     ports: ["8083:8083"]
-    depends_on: [postgres, kafka, rabbitmq, consul]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      consul:
+        condition: service_started
   bail-service:
+    restart: on-failure
     profiles: [services, bail]
     build: ../backend/bail-service
     env_file:
@@ -218,13 +256,22 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
       MINIO_URL: http://minio:9000
     ports: ["8084:8084"]
-    depends_on: [postgres, kafka, rabbitmq, consul]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      consul:
+        condition: service_started
   paiement-service:
+    restart: on-failure
     profiles: [services, paiement]
     build: ../backend/paiement-service
     env_file:
@@ -238,7 +285,7 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
       MOMO_URL: http://momo-simulateur:8090
@@ -246,8 +293,17 @@ services:
       SERVICE_CLIENT_ID: paiement-service
       SERVICE_CLIENT_SECRET: ${KC_SECRET_PAIEMENT:-a-remplacer-hors-dev}
     ports: ["8085:8085"]
-    depends_on: [postgres, kafka, rabbitmq, consul]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      consul:
+        condition: service_started
   maintenance-service:
+    restart: on-failure
     profiles: [services, maintenance]
     build: ../backend/maintenance-service
     env_file:
@@ -261,7 +317,7 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
       MINIO_URL: http://minio:9000
@@ -270,6 +326,7 @@ services:
     ports: ["8086:8086"]
     depends_on: [mongo, minio, kafka, rabbitmq, consul]
   cite-service:
+    restart: on-failure
     profiles: [services, cite]
     build: ../backend/cite-service
     env_file:
@@ -283,13 +340,22 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
       MINIO_URL: http://minio:9000
     ports: ["8087:8087"]
-    depends_on: [postgres, kafka, rabbitmq, consul]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      consul:
+        condition: service_started
   notification-service:
+    restart: on-failure
     profiles: [services, notification]
     build: ../backend/notification-service
     env_file:
@@ -303,7 +369,7 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       RABBITMQ_HOST: rabbitmq
       CONSUL_HOST: consul
-      KEYCLOAK_ISSUER: http://localhost:8180/realms/logecampus
+      KEYCLOAK_ISSUER: ${KEYCLOAK_URL_PUBLIQUE:-http://localhost:8180}/realms/logecampus
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/logecampus/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URL: http://keycloak:8180/realms/logecampus/protocol/openid-connect/token
       SMTP_HOST: mailpit

@@ -57,6 +57,9 @@ public abstract class TestIntegration {
     @MockitoBean
     protected AttributionRoles roles;
 
+    @MockitoBean
+    protected fr.logecampus.utilisateur.domaine.port.AnnuaireIdentites annuaire;
+
     protected static JwtRequestPostProcessor utilisateur(UUID id, String... roles) {
         return jwt().jwt(j -> j.subject(id.toString()).claim("name", "Utilisateur de test")
                         .claim("email", "test@logecampus.cm").claim("phone_number", "699000111"))

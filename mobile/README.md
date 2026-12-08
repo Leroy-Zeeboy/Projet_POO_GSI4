@@ -5,7 +5,7 @@ Application React Native (Expo) de l'étudiant : écrans E01 à E16. Propriétai
 ```bash
 npm install
 npx expo install --fix   # aligne les versions sur le SDK Expo installé
-npx expo start           # puis « a » pour Android
+npm start                # Expo sur le port 8089 (8081 pris par utilisateur-service) ; puis « a » pour Android
 npm run lint
 npm test
 ```
@@ -23,7 +23,7 @@ npm test
 
 ## Mode bouchon (sans backend)
 
-`app.json` → `expo.extra.bouchons: true` (par défaut). `EXPO_PUBLIC_BOUCHONS=false npx expo start` utilise la passerelle et Keycloak.
+`app.json` → `expo.extra.bouchons: true` (par défaut). `mobile/.env` (modèle : `.env.example`) avec `EXPO_PUBLIC_BOUCHONS=false` et l'IP du PC utilise la passerelle et Keycloak.
 Dans le bouchon : un numéro payeur qui finit par `00` simule un paiement en échec ; le code OTP de signature est `123456`.
 
 ## APK de démonstration

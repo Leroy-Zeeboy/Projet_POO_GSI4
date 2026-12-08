@@ -22,6 +22,7 @@ import E11PaiementsQuittances from './src/screens/E11PaiementsQuittances'
 import E12Incidents from './src/screens/E12Incidents'
 import E13SignalerIncident from './src/screens/E13SignalerIncident'
 import E14CiteUniversitaire from './src/screens/E14CiteUniversitaire'
+import C01CreerCompte from './src/screens/C01CreerCompte'
 import E15Favoris from './src/screens/E15Favoris'
 import E16ProfilNotifications from './src/screens/E16ProfilNotifications'
 
@@ -63,6 +64,7 @@ export default function App() {
         <StatusBar style="auto" />
         <Pile.Navigator>
           <Pile.Screen name="Accueil" component={OngletsPrincipaux} options={{ headerShown: false }} />
+          <Pile.Screen name="C01" component={C01CreerCompte} options={{ title: 'Créer un compte' }} />
           <Pile.Screen name="E02" component={E02Inscription} options={{ title: 'Inscription' }} />
           <Pile.Screen name="E03" component={E03FicheLogement} options={{ title: 'Fiche du logement' }} />
           <Pile.Screen name="E04" component={E04Paiement} options={{ title: 'Paiement' }} />

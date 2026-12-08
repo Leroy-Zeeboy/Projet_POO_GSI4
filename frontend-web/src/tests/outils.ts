@@ -24,6 +24,7 @@ export async function monter(
   definirTransportBouchons(transportBouchons)
   preparer?.()
   sessionStorage.clear()
+  localStorage.clear()
   const pinia = createPinia()
   setActivePinia(pinia)
   const session = useSession()

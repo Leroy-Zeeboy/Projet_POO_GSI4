@@ -38,7 +38,10 @@ const profilDemo = computed({
       </select>
       <template v-else>
         <button v-if="session.connecte" type="button" class="bouton-discret" @click="session.deconnecter()">Se déconnecter</button>
-        <button v-else type="button" class="bouton" @click="session.connecter()">Se connecter</button>
+        <template v-else>
+          <RouterLink class="bouton-discret" :to="{ name: 'C01' }">Créer un compte</RouterLink>
+          <button type="button" class="bouton" @click="session.connecter()">Se connecter</button>
+        </template>
       </template>
       <button type="button" class="bouton-discret" aria-label="Changer de thème (clair ou sombre)" @click="theme.basculer()">Thème</button>
     </div>

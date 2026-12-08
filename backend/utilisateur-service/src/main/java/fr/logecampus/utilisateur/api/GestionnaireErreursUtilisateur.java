@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import fr.logecampus.utilisateur.domaine.commun.ConflitException;
 import fr.logecampus.utilisateur.domaine.commun.FichierRefuseException;
 import fr.logecampus.utilisateur.domaine.commun.RessourceIntrouvableException;
+import fr.logecampus.utilisateur.domaine.commun.ServiceIndisponibleException;
 import fr.logecampus.utilisateur.domaine.otp.OtpExpireException;
 import fr.logecampus.utilisateur.domaine.otp.OtpIncorrectException;
 
@@ -26,6 +27,11 @@ class GestionnaireErreursUtilisateur {
     @ExceptionHandler(ConflitException.class)
     ProblemDetail conflit(ConflitException e) {
         return probleme(HttpStatus.CONFLICT, "Conflit", e.getMessage());
+    }
+
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    ProblemDetail indisponible(ServiceIndisponibleException e) {
+        return probleme(HttpStatus.SERVICE_UNAVAILABLE, "Service indisponible", e.getMessage());
     }
 
     @ExceptionHandler(FichierRefuseException.class)

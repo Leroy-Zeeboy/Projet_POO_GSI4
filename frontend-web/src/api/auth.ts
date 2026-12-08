@@ -1,6 +1,7 @@
 /**
  * Connexion Keycloak du client public « web » avec PKCE (architecture.md, section sécurité).
- * Le jeton reste en sessionStorage (onglet courant) ; aucun secret côté navigateur.
+ * Les jetons restent dans le stockage local du navigateur : la session survit à la fermeture de l'onglet et se
+ * renouvelle seule grâce au jeton de rafraîchissement ; aucun secret client (client public, PKCE).
  */
 import { configuration } from '@/config'
 
@@ -59,24 +60,37 @@ export async function urlAutorisation(suite?: string): Promise<string> {
   return `${baseOidc()}/auth?${parametres}`
 }
 
-export async function echangerCode(code: string, etat: string): Promise<string> {
+/** Jeton d'accès (15 min) et jeton de rafraîchissement (durée de la session Keycloak). */
+export interface Jetons {
+  acces: string
+  rafraichissement: string | null
+}
+
+async function demanderJetons(parametres: Record<string, string>, echec: string): Promise<Jetons> {
+  const reponse = await fetch(`${baseOidc()}/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: configuration.keycloak.client, ...parametres }),
+  })
+  if (!reponse.ok) throw new Error(echec)
+  const json = await reponse.json()
+  return { acces: json.access_token as string, rafraichissement: (json.refresh_token as string | undefined) ?? null }
+}
+
+/** Nouveau jeton d'accès sans repasser par l'écran de connexion ; échoue si la session Keycloak a expiré. */
+export function renouvelerJetons(rafraichissement: string): Promise<Jetons> {
+  return demanderJetons({ grant_type: 'refresh_token', refresh_token: rafraichissement }, 'Votre session a expiré. Connectez-vous à nouveau.')
+}
+
+export async function echangerCode(code: string, etat: string): Promise<Jetons> {
   const verificateur = sessionStorage.getItem(CLE_VERIFICATEUR)
   if (!verificateur || etat !== sessionStorage.getItem(CLE_ETAT)) throw new Error('Connexion refusée : réponse inattendue du serveur d’authentification.')
   sessionStorage.removeItem(CLE_VERIFICATEUR)
   sessionStorage.removeItem(CLE_ETAT)
-  const reponse = await fetch(`${baseOidc()}/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      client_id: configuration.keycloak.client,
-      code,
-      redirect_uri: adresseRetour(),
-      code_verifier: verificateur,
-    }),
-  })
-  if (!reponse.ok) throw new Error('Connexion impossible. Réessayez.')
-  return (await reponse.json()).access_token as string
+  return demanderJetons(
+    { grant_type: 'authorization_code', code, redirect_uri: adresseRetour(), code_verifier: verificateur },
+    'Connexion impossible. Réessayez.',
+  )
 }
 
 export function urlDeconnexion(): string {

@@ -1,7 +1,7 @@
 <!-- Connexion requise ou accès refusé ; en mode bouchons, choix d'un profil de démonstration. -->
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { configuration } from '@/config'
 import { PROFILS_DEMO, useSession } from '@/stores/session'
 
@@ -30,6 +30,7 @@ async function choisir(roles: (typeof PROFILS_DEMO)[number]['roles']) {
         </button>
       </div>
     </template>
-    <button v-else type="button" class="bouton" @click="session.connecter()">Se connecter</button>
+    <button v-else type="button" class="bouton" @click="session.connecter(suite)">Se connecter</button>
+    <p v-if="!session.connecte">Pas encore de compte ? <RouterLink :to="{ name: 'C01' }">Créer un compte</RouterLink></p>
   </section>
 </template>

@@ -5,6 +5,11 @@
 // --- recherche-service ---
 export type CodeCampus = string
 
+/** C01 : création de compte en libre-service ; le numéro n'est jamais renvoyé (RG-02). */
+export type ProfilInscription = 'ETUDIANT' | 'BAILLEUR'
+export type DemandeInscription = { profil: ProfilInscription; nomComplet: string; email: string; telephoneInscription: string; motDePasse: string }
+export type CompteCree = { utilisateurId: string; profil: ProfilInscription }
+
 /** EF-08 : avis d'un locataire ; l'auteur n'est jamais exposé. */
 export interface Avis {
   id: string

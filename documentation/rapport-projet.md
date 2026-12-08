@@ -146,7 +146,7 @@ Chacun des 27 événements Kafka (par exemple `paiement.confirme`, `bail.signe`,
 
 | Domaine | Réalisé |
 | --- | --- |
-| Comptes | Création du compte bailleur avec pièces, validation, demande de correction, suspension ; un nouvel utilisateur devient bailleur en déposant son dossier ; profil étudiant ; inscription de 500 FCFA |
+| Comptes | Création de compte en libre-service depuis l'application (étudiant ou bailleur), création du dossier bailleur avec pièces, validation, demande de correction, suspension ; un nouvel utilisateur devient bailleur en déposant son dossier ; profil étudiant ; inscription de 500 FCFA |
 | Logements | Publication réservée au bailleur validé, 6 photos au plus redimensionnées en tâche de fond, archivage, duplication, loyers modifiés en lot, favoris |
 | Recherche | Catalogue public sans champ verrouillé, filtres campus, type, budget mensuel ou annuel, distance, disponibilité, tri, conseils quand rien ne correspond, filtres et carte pour les inscrits, comparaison de 2 à 3 logements |
 | Location | Visites gratuites, dossiers, réservation par caution (une seule par logement), expiration paramétrable, bail PDF, signature OTP par SMS et e-mail, états des lieux, résiliation |
@@ -159,7 +159,7 @@ Chacun des 27 événements Kafka (par exemple `paiement.confirme`, `bail.signe`,
 
 ### 4.3 Interfaces
 
-Les **32 écrans** prévus sont réalisés : E01 à E16 pour l'étudiant (mobile, et E01 à E04 aussi sur le web), B01 à B09 pour le bailleur, A01 à A04 pour l'administrateur et G01 à G03 pour le gestionnaire de cité. Chaque écran gère ses états de chargement, de liste vide et d'erreur ; les paiements proposent « Réessayer ». Le site suit la charte (vert `#14764F`, accent `#F3C96B`, thèmes clair et sombre) ; l'application mobile propose un mode économie de données et un cache local.
+Les **33 écrans** sont réalisés : C01 pour créer son compte (étudiant ou bailleur, sans intervention de l'administrateur), E01 à E16 pour l'étudiant (mobile, et E01 à E04 aussi sur le web), B01 à B09 pour le bailleur, A01 à A04 pour l'administrateur et G01 à G03 pour le gestionnaire de cité. Chaque écran gère ses états de chargement, de liste vide et d'erreur ; les paiements proposent « Réessayer ». Le site suit la charte (vert `#14764F`, accent `#F3C96B`, thèmes clair et sombre) ; l'application mobile propose un mode économie de données et un cache local.
 
 ### 4.4 Infrastructure et intégration continue
 
@@ -244,7 +244,7 @@ LogeCampus remplace un marché informel par un tiers de confiance : des offres v
 | Document | Contenu |
 | --- | --- |
 | [cahier-des-charges.md](cahier-des-charges.md) | Exigences, règles de gestion, cycles de vie, critères d'acceptation |
-| [interfaces.md](interfaces.md) | 32 écrans, parcours, charte graphique |
+| [interfaces.md](interfaces.md) | 33 écrans, parcours, charte graphique |
 | [architecture.md](architecture.md) | Services, routes, sécurité, environnements, décisions |
 | [evenements.md](evenements.md) | Catalogue des événements Kafka |
 | [recette.md](recette.md) | Scénarios de recette et de soutenance |

@@ -101,6 +101,16 @@ class SecuriteGatewayTest {
     }
 
     @Test
+    void creation_de_compte_publique_le_reste_des_comptes_protege() {
+        // C01 : on crée son compte sans être connecté ; tout le reste de /api/comptes exige un jeton.
+        int inscription = client.post().uri("/api/comptes/inscription").exchange()
+                .returnResult(String.class).getStatus().value();
+        assertThat(inscription).isNotIn(401, 403);
+        assertThat(statut(client, "/api/comptes/inscription")).isIn(401, 403);
+        assertThat(statut(client, "/api/comptes/etudiants/moi")).isEqualTo(401);
+    }
+
+    @Test
     void chemin_inconnu_refuse() {
         assertThat(statut(client.mutateWith(mockJwt()), "/api/inconnu")).isEqualTo(403);
     }

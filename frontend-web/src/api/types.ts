@@ -444,6 +444,22 @@ export interface IndicateursIncidents {
 
 // ---------- modération et statistiques (contrats provisoires, voir rapport) ----------
 
+/** C01 : création de compte en libre-service ; le numéro n'est jamais renvoyé (RG-02). */
+export type ProfilInscription = 'ETUDIANT' | 'BAILLEUR'
+
+export interface DemandeInscription {
+  profil: ProfilInscription
+  nomComplet: string
+  email: string
+  telephoneInscription: string
+  motDePasse: string
+}
+
+export interface CompteCree {
+  utilisateurId: string
+  profil: ProfilInscription
+}
+
 /** EF-24 : alerte sur les nouvelles annonces ; au moins un critère. Loyer en FCFA par mois. */
 export interface DemandeAlerte {
   campus?: string

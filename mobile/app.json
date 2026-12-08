@@ -19,7 +19,8 @@
       "bouchons": true
     },
     "plugins": [
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-secure-store"
     ],
     "scheme": "logecampus"
   }

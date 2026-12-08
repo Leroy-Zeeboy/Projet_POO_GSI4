@@ -8,6 +8,7 @@ import E06DemandeVisite from './E06DemandeVisite'
 import E09MonDossier from './E09MonDossier'
 import E10MonBail from './E10MonBail'
 import E14CiteUniversitaire from './E14CiteUniversitaire'
+import C01CreerCompte from './C01CreerCompte'
 import E16ProfilNotifications from './E16ProfilNotifications'
 
 jest.mock('../paiement/suivi', () => {
@@ -188,6 +189,45 @@ test('E01 puis E16 : alerte créée avec les filtres, listée puis supprimée (E
   expect(await screen.findByText('Mes alertes')).toBeTruthy()
   fireEvent.press(await screen.findByLabelText(/Supprimer l’alerte/))
   await waitFor(async () => expect(await api.listerAlertes()).toHaveLength(0))
+})
+
+function remplirInscription(email: string) {
+  fireEvent.changeText(screen.getByLabelText('Nom complet'), 'Aïcha Ndongo')
+  fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), email)
+  fireEvent.changeText(screen.getByLabelText('Téléphone'), '677123456')
+  fireEvent.changeText(screen.getByLabelText('Mot de passe'), 'motdepasse-solide')
+  fireEvent.changeText(screen.getByLabelText('Confirmer le mot de passe'), 'motdepasse-solide')
+}
+
+test('C01 : un étudiant crée son compte sans administrateur, puis se connecte (EF-04)', async () => {
+  const { auth } = rendreEcran(<C01CreerCompte />, { connecte: false })
+  fireEvent.press(screen.getByText('Créer mon compte'))
+  expect(await screen.findByText('Choisissez votre profil.')).toBeTruthy()
+  expect(screen.getByText(/Numéro camerounais attendu/)).toBeTruthy()
+
+  fireEvent.press(screen.getByLabelText('Je suis étudiant'))
+  remplirInscription('aicha@exemple.cm')
+  fireEvent.press(screen.getByText('Créer mon compte'))
+  await waitFor(() => expect(auth.connexion).toHaveBeenCalled())
+  expect(navigation.navigate).toHaveBeenCalledWith('Accueil', { screen: 'Catalogue' })
+})
+
+test('C01 : un bailleur est orienté vers le site web ; e-mail déjà pris refusé', async () => {
+  rendreEcran(<C01CreerCompte />, { connecte: false })
+  fireEvent.press(screen.getByLabelText('Je suis bailleur'))
+  remplirInscription('deja@exemple.cm')
+  fireEvent.press(screen.getByText('Créer mon compte'))
+  expect(await screen.findByText('Un compte existe déjà avec cet e-mail.')).toBeTruthy()
+
+  fireEvent.changeText(screen.getByLabelText('Adresse e-mail'), 'jean@exemple.cm')
+  fireEvent.press(screen.getByText('Créer mon compte'))
+  expect(await screen.findByText(/site web LogeCampus/)).toBeTruthy()
+})
+
+test('Connexion requise : lien vers la création de compte', async () => {
+  rendreEcran(<E16ProfilNotifications />, { connecte: false })
+  fireEvent.press(await screen.findByText('Créer un compte'))
+  expect(navigation.navigate).toHaveBeenCalledWith('C01')
 })
 
 test('E16 : mode économie de données et centre de notifications', async () => {

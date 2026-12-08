@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, construireUrl, definirFournisseurJeton, definirTransportBouchons, ErreurApi } from './client'
+import { api, construireUrl, definirFournisseurJeton, definirGestionnaireRefus, definirTransportBouchons, ErreurApi } from './client'
 
 afterEach(() => {
   definirTransportBouchons(null)
   definirFournisseurJeton(() => null)
+  definirGestionnaireRefus(async () => false)
   vi.unstubAllGlobals()
 })
 
@@ -38,5 +39,44 @@ describe('client HTTP', () => {
     vi.stubGlobal('fetch', fetchSimule)
     await api('/api/comptes/bailleurs', { methode: 'POST', corps: new FormData() })
     expect(fetchSimule.mock.calls[0][1].headers).not.toHaveProperty('Content-Type')
+  })
+
+  it('n’envoie jamais de jeton sur une route publique (création de compte)', async () => {
+    const transport = vi.fn().mockResolvedValue({ statut: 201, corps: { utilisateurId: 'u1' } })
+    definirTransportBouchons(transport)
+    definirFournisseurJeton(() => 'jeton-perime')
+    await api('/api/comptes/inscription', { methode: 'POST', corps: {}, public: true })
+    expect(transport.mock.calls[0][3]).not.toHaveProperty('Authorization')
+  })
+
+  it('jeton refusé (401) : renouvelé une fois puis la requête est rejouée', async () => {
+    let jeton = 'ancien'
+    const transport = vi.fn().mockImplementation(async (_m: string, _u: string, _c: unknown, entetes: Record<string, string>) =>
+      entetes.Authorization === 'Bearer nouveau' ? { statut: 200, corps: { ok: true } } : { statut: 401, corps: {} })
+    definirTransportBouchons(transport)
+    definirFournisseurJeton(() => jeton)
+    const gestionnaire = vi.fn(async () => {
+      jeton = 'nouveau'
+      return true
+    })
+    definirGestionnaireRefus(gestionnaire)
+
+    await expect(api('/api/comptes/etudiants/moi')).resolves.toEqual({ ok: true })
+    expect(gestionnaire).toHaveBeenCalledTimes(1)
+    expect(transport).toHaveBeenCalledTimes(2)
+  })
+
+  it('jeton refusé et non renouvelable : la requête part sans jeton une fois la session effacée', async () => {
+    let jeton: string | null = 'invalide'
+    const transport = vi.fn().mockImplementation(async (_m: string, _u: string, _c: unknown, entetes: Record<string, string>) =>
+      entetes.Authorization ? { statut: 401, corps: {} } : { statut: 200, corps: { public: true } })
+    definirTransportBouchons(transport)
+    definirFournisseurJeton(() => jeton)
+    definirGestionnaireRefus(async () => {
+      jeton = null
+      return false
+    })
+
+    await expect(api('/api/catalogue/logements')).resolves.toEqual({ public: true })
   })
 })

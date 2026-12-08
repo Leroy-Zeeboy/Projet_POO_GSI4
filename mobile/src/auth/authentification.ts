@@ -1,8 +1,11 @@
 // Connexion Keycloak (code d'autorisation + PKCE S256, client public `mobile`) et variante bouchon.
-// Les jetons restent en mémoire : rien n'est écrit sur l'appareil ni journalisé (AGENTS.md, section 10).
+// Le jeton d'accès reste en mémoire. Le jeton de rafraîchissement (session hors ligne de 30 jours, scope
+// offline_access) est rangé dans le coffre sécurisé du téléphone (Keychain, Keystore) : la connexion survit au
+// redémarrage de l'application. Aucun jeton n'est journalisé ni écrit en clair (AGENTS.md, section 10).
 import * as AuthSession from 'expo-auth-session'
+import * as SecureStore from 'expo-secure-store'
 import * as WebBrowser from 'expo-web-browser'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Configuration } from '../config'
 import { jetonAExpire, pointsKeycloak } from './keycloak'
 
@@ -19,6 +22,17 @@ export type Authentification = {
 
 type Jetons = { acces: string; rafraichissement?: string }
 
+const CLE_RAFRAICHISSEMENT = 'logecampus.rafraichissement'
+
+async function memoriser(rafraichissement: string | undefined) {
+  try {
+    if (rafraichissement) await SecureStore.setItemAsync(CLE_RAFRAICHISSEMENT, rafraichissement)
+    else await SecureStore.deleteItemAsync(CLE_RAFRAICHISSEMENT)
+  } catch {
+    // Coffre indisponible : la session reste valable jusqu'à la fermeture de l'application.
+  }
+}
+
 export function useAuthKeycloak(config: Configuration): Authentification {
   const points = useMemo(() => pointsKeycloak(config), [config])
   const redirectUri = useMemo(() => AuthSession.makeRedirectUri({ scheme: 'logecampus', path: 'connexion' }), [])
@@ -26,7 +40,7 @@ export function useAuthKeycloak(config: Configuration): Authentification {
     {
       clientId: config.keycloakClient,
       redirectUri,
-      scopes: ['openid', 'profile'],
+      scopes: ['openid', 'profile', 'offline_access'],
       usePKCE: true,
       responseType: AuthSession.ResponseType.Code,
     },
@@ -38,18 +52,44 @@ export function useAuthKeycloak(config: Configuration): Authentification {
   const oublier = useCallback(() => {
     jetons.current = null
     setConnecte(false)
+    void memoriser(undefined)
   }, [])
 
+  const renouvelerAvec = useCallback(
+    async (rafraichissement: string | undefined): Promise<boolean> => {
+      if (!rafraichissement) {
+        oublier()
+        return false
+      }
+      try {
+        const reponse = await AuthSession.refreshAsync({ clientId: config.keycloakClient, refreshToken: rafraichissement }, points)
+        const suivant = reponse.refreshToken ?? rafraichissement
+        jetons.current = { acces: reponse.accessToken, rafraichissement: suivant }
+        await memoriser(suivant)
+        return true
+      } catch {
+        oublier()
+        return false
+      }
+    },
+    [config.keycloakClient, points, oublier],
+  )
+
   const renouveler = useCallback(async () => {
-    const rafraichissement = jetons.current?.rafraichissement
-    if (!rafraichissement) return oublier()
-    try {
-      const reponse = await AuthSession.refreshAsync({ clientId: config.keycloakClient, refreshToken: rafraichissement }, points)
-      jetons.current = { acces: reponse.accessToken, rafraichissement: reponse.refreshToken ?? rafraichissement }
-    } catch {
-      oublier()
+    await renouvelerAvec(jetons.current?.rafraichissement)
+  }, [renouvelerAvec])
+
+  // Redémarrage de l'application : reprend la session rangée dans le coffre, sans écran de connexion.
+  useEffect(() => {
+    let actif = true
+    void (async () => {
+      const rangee = await SecureStore.getItemAsync(CLE_RAFRAICHISSEMENT).catch(() => null)
+      if (rangee && actif && (await renouvelerAvec(rangee)) && actif) setConnecte(true)
+    })()
+    return () => {
+      actif = false
     }
-  }, [config.keycloakClient, points, oublier])
+  }, [renouvelerAvec])
 
   return {
     connecte,
@@ -67,6 +107,7 @@ export function useAuthKeycloak(config: Configuration): Authentification {
         points,
       )
       jetons.current = { acces: reponse.accessToken, rafraichissement: reponse.refreshToken }
+      await memoriser(reponse.refreshToken)
       setConnecte(true)
     },
     deconnexion: async () => {

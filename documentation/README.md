@@ -10,7 +10,7 @@ Le Markdown est la source : on modifie le `.md`, puis `make documentation` regé
 | Document (Markdown · Word) | Contenu | Quand le lire |
 | --- | --- | --- |
 | [cahier-des-charges.md](cahier-des-charges.md) · [cahier-des-charges.docx](cahier-des-charges.docx) | Exigences EF-01 à EF-63, règles RG-01 à RG-17, cycles de vie, exigences non fonctionnelles, critères d'acceptation | Avant toute fonctionnalité métier |
-| [interfaces.md](interfaces.md) · [interfaces.docx](interfaces.docx) | 32 écrans (E, B, A, G), parcours, composants, charte graphique | Avant tout écran web ou mobile |
+| [interfaces.md](interfaces.md) · [interfaces.docx](interfaces.docx) | 33 écrans (C, E, B, A, G), parcours, composants, charte graphique | Avant tout écran web ou mobile |
 | [architecture.md](architecture.md) · [architecture.docx](architecture.docx) | Services, ports, routes, sécurité, environnements, dépôt, décisions techniques | Avant toute modification d'un service |
 | [evenements.md](evenements.md) · [evenements.docx](evenements.docx) | Catalogue des événements Kafka et leurs payloads | Avant de produire ou consommer un événement |
 | [repartition-taches.md](repartition-taches.md) · [repartition-taches.docx](repartition-taches.docx) | Sprints S0 à S6 (1er–7 décembre 2026), responsables, risques | Chaque matin à la planification |

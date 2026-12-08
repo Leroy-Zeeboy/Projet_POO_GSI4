@@ -1,6 +1,7 @@
 // Garde d'accès : connexion requise, puis inscription confirmée pour les écrans réservés (RG-01).
 import { ReactNode } from 'react'
 import { Text, View } from 'react-native'
+import { useNav } from '../navigation/types'
 import { useSession } from '../services/Services'
 import { useCouleurs } from '../theme'
 import Bouton from './Bouton'
@@ -10,6 +11,7 @@ type Props = { niveau: 'connecte' | 'inscrit'; onInscrire?: () => void; children
 
 export default function ExigeAcces({ niveau, onInscrire, children }: Props) {
   const session = useSession()
+  const nav = useNav()
   const c = useCouleurs()
   if (!session.connecte) {
     return (
@@ -17,6 +19,7 @@ export default function ExigeAcces({ niveau, onInscrire, children }: Props) {
         <Text style={{ color: c.texte }}>Connectez-vous pour accéder à cet espace.</Text>
         {session.erreur ? <Text style={{ color: '#8A1C1C' }}>{session.erreur}</Text> : null}
         <Bouton libelle="Se connecter" onPress={session.connexion} />
+        <Bouton libelle="Créer un compte" variante="secondaire" onPress={() => nav.navigate('C01')} />
       </View>
     )
   }

@@ -45,7 +45,7 @@ spring:
 
 logecampus:
   securite:
-    chemins-publics: 
+    chemins-publics: /api/comptes/inscription
   pieces:
     # Pièces d'identité et preuves de propriété : images ou PDF (EF-05).
     taille-max: ${PIECES_TAILLE_MAX:5MB}

@@ -53,6 +53,8 @@ public class SecuriteGatewayConfig {
                         .pathMatchers("/api/catalogue/inscrits/**").hasRole(ETUDIANT_INSCRIT)
                         .pathMatchers(HttpMethod.GET, "/api/catalogue/**").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/paiements/callback/*").permitAll()
+                        // C01 : création de compte en libre-service, limitée en débit (route inscription-limite).
+                        .pathMatchers(HttpMethod.POST, "/api/comptes/inscription").permitAll()
                         .pathMatchers("/api/favoris/**").hasRole(ETUDIANT_INSCRIT)
                         // ADMIN : modération, avis signalés, audit et indicateurs (A03, A04) ; chaque service filtre ensuite.
                         .pathMatchers("/api/logements/**").hasAnyRole(ETUDIANT_INSCRIT, BAILLEUR, ADMIN)

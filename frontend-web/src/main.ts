@@ -15,7 +15,10 @@ async function demarrer() {
     definirTransportBouchons(transportBouchons)
   }
   const app = createApp(App).use(createPinia())
-  brancherSessionSurClient(useSession())
+  const session = useSession()
+  brancherSessionSurClient(session)
+  // Session restée ouverte (onglet fermé, navigateur relancé) : jeton renouvelé avant le premier écran.
+  await session.reprendre()
   app.use(router).mount('#app')
 }
 

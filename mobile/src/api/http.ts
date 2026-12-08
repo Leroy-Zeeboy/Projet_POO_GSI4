@@ -116,6 +116,7 @@ export function creerClientHttp(options: Options): ClientApi {
     deposerAvis: (id, note, commentaire) => appeler(`/api/logements/${id}/avis`, { methode: 'POST', corps: { note, commentaire } }),
     signalerAvis: (avisId, motif) => appeler(`/api/logements/avis/${avisId}/signalement`, { methode: 'POST', corps: { motif } }),
 
+    creerCompte: (d) => appeler('/api/comptes/inscription', { methode: 'POST', corps: d, public: true }),
     lireProfil: () => lire('/api/comptes/etudiants/moi', SANS_CACHE),
     modifierProfil: (m) => appeler('/api/comptes/etudiants/moi', { methode: 'PUT', corps: m }),
     demanderOtp: (finalite, referenceObjet) => appeler('/api/comptes/otp', { methode: 'POST', corps: { finalite, referenceObjet } }),

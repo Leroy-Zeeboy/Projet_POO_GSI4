@@ -18,12 +18,14 @@
 2. Démarrer le socle : `make socle` (PostgreSQL + PostGIS, MongoDB, Redis, Kafka et ses topics, Apicurio, RabbitMQ, Keycloak, MinIO, Consul, Elasticsearch, Mailpit, simulateur Mobile Money).
 3. Créer les comptes de démonstration : voir [infrastructure/keycloak/README.md](../infrastructure/keycloak/README.md).
 4. Lancer le service travaillé : `mvn -f backend/pom.xml -pl <service> spring-boot:run`, ou son conteneur : `docker compose -f infrastructure/docker-compose.yml --profile socle --profile <service> up -d`.
-5. Site : `cd frontend-web && npm ci && npm run dev` (http://localhost:5173). Mobile : `cd mobile && npm ci && npx expo start`.
+5. Site : `cd frontend-web && npm ci && npm run dev` (http://localhost:5173). Mobile : `cd mobile && npm ci && npm start` (serveur Expo sur le port 8089).
 6. Observabilité (facultatif) : ajouter `--profile observabilite` (Prometheus :9090, Grafana :3000, Kibana :5601).
 
 Vérification : `curl http://localhost:8080/actuator/health` renvoie `UP` ; les e-mails envoyés (OTP, notifications) arrivent dans Mailpit (http://localhost:8025).
 
 Ne lancez tout (`--profile socle --profile services`) que sur une machine de 16 Go.
+
+**Mobile sur un téléphone (Wi-Fi)** : un téléphone ne joint ni `localhost` ni `10.0.2.2` (réservé à l'émulateur Android). Mettre l'IP du PC (`hostname -I`) dans `KEYCLOAK_URL_PUBLIQUE` du `.env` racine (adresse publique de Keycloak et émetteur des jetons vérifié par les services), relancer avec `make services`, copier `mobile/.env.example` en `mobile/.env` avec la même IP et `EXPO_PUBLIC_BOUCHONS=false`, puis `npm start -- -c` dans `mobile/` (serveur Expo sur le port 8089, car le 8081 est pris par utilisateur-service). Le site web utilise la même valeur dans `VITE_KEYCLOAK_URL`. Ouvrir les ports 8080, 8180 et 8089 du pare-feu si besoin.
 
 ## 3. Serveur TEST
 

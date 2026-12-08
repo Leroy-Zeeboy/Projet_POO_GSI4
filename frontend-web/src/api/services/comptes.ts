@@ -1,6 +1,10 @@
 /** utilisateur-service : comptes bailleurs, validation (A01), profil étudiant, OTP. */
 import { api } from '../client'
-import type { CompteBailleur, DecisionBailleur, DossierBailleur, OtpEnvoye, PageDossiersBailleur, ProfilEtudiant, StatutBailleur } from '../types'
+import type { CompteBailleur, CompteCree, DecisionBailleur, DemandeInscription, DossierBailleur, OtpEnvoye, PageDossiersBailleur, ProfilEtudiant, StatutBailleur } from '../types'
+
+/** C01 : création de compte publique, sans jeton ; le serveur crée le compte dans Keycloak. */
+export const creerCompte = (demande: DemandeInscription) =>
+  api<CompteCree>('/api/comptes/inscription', { methode: 'POST', corps: demande, public: true })
 
 /** B01 : seul message où le téléphone de retrait circule ; il n'est jamais renvoyé (RG-02). */
 export const creerCompteBailleur = (formulaire: FormData) =>

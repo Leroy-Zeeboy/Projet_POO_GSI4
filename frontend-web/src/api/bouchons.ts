@@ -87,6 +87,7 @@ interface Etat {
   signalees: AnnonceSignalee[]
   avis: AvisStocke[]
   alertes: Alerte[]
+  emailsComptes: Set<string>
   otps: Map<string, number>
   compteur: number
 }
@@ -303,6 +304,7 @@ function etatInitial(): Etat {
       },
     ],
     alertes: [],
+    emailsComptes: new Set(['deja@exemple.cm']),
     avis: [
       { avis: { id: 'avis-1', note: 4, commentaire: 'Studio propre et calme, bailleur réactif.', statut: 'VISIBLE', creeLe: '2026-11-20T10:00:00Z' }, logementId: l1.id, bailleurId: BAILLEUR_DEMO, auteur: 'AUTRE' },
       { avis: { id: 'avis-2', note: 1, commentaire: 'Le bailleur est un voleur.', statut: 'SIGNALE', creeLe: '2026-11-28T10:00:00Z' }, logementId: logements[5].detail.id, bailleurId: AUTRE_BAILLEUR, auteur: 'AUTRE', motifSignalement: 'Propos insultants', signaleLe: '2026-11-29T08:00:00Z' },
@@ -550,6 +552,21 @@ const routes: [string, RegExp, Gestionnaire][] = [
     const copie = { ...modele, detail: { ...modele.detail, id: id(0x40), titre: `${modele.detail.titre} (copie)`, statut: 'PUBLIEE' as const, photos: [], vignette: null, placesRestantes: modele.detail.placesRestantes } }
     etat.logements.push(copie)
     return ok(copie.detail, 201)
+  }],
+  // utilisateur-service : création de compte (C01)
+  ['POST', /^\/api\/comptes\/inscription$/, ({ corps }) => {
+    const d = corps as { profil?: string; nomComplet?: string; email?: string; telephoneInscription?: string; motDePasse?: string }
+    const champs: Record<string, string> = {}
+    if (d.profil !== 'ETUDIANT' && d.profil !== 'BAILLEUR') champs.profil = 'Profil inconnu.'
+    if (!d.nomComplet || d.nomComplet.trim().length < 3) champs.nomComplet = 'Le nom complet est obligatoire.'
+    if (!d.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) champs.email = 'Adresse e-mail invalide.'
+    if (!d.telephoneInscription || !/^(\+?237)?6\d{8}$/.test(d.telephoneInscription.replace(/\s/g, ''))) champs.telephoneInscription = 'Numéro camerounais attendu (6XXXXXXXX).'
+    if (!d.motDePasse || d.motDePasse.length < 10 || d.motDePasse.toLowerCase() === d.email?.toLowerCase()) champs.motDePasse = 'Le mot de passe compte au moins 10 caractères.'
+    if (Object.keys(champs).length) return invalide(champs)
+    const email = d.email!.trim().toLowerCase()
+    if (etat.emailsComptes.has(email)) return probleme(409, 'Un compte existe déjà avec cet e-mail.')
+    etat.emailsComptes.add(email)
+    return ok({ utilisateurId: id(0xc1), profil: d.profil }, 201)
   }],
   // notification-service : alertes (EF-24)
   ['GET', /^\/api\/notifications\/alertes$/, () => ok(etat.alertes)],

@@ -45,7 +45,7 @@ mvn -f backend/pom.xml -pl paiement-service spring-boot:run
 cd frontend-web && npm ci && npm run dev       # http://localhost:5173
 
 # 5. Mobile
-cd mobile && npm ci && npx expo start
+cd mobile && npm ci && npm start          # serveur Expo sur le port 8089 (8081 pris par utilisateur-service)
 ```
 
 Chaque service expose sa documentation d'API sur `http://localhost:<port>/swagger-ui.html` et sa santé sur `/actuator/health`.

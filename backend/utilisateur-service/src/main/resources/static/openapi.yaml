@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: LogeCampus — utilisateur-service
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Bailleurs, pièces, validation ; profil étudiant, statut inscrit ; OTP.
     Contrat figé en S0 ; toute modification passe par une Pull Request relue par Gildas.
@@ -19,6 +19,8 @@ servers:
   - url: http://localhost:8080
     description: Passerelle locale
 tags:
+  - name: inscription
+    description: Création de compte en libre-service (C01)
   - name: bailleurs
     description: Compte bailleur et vérification (B01, B02)
   - name: administration
@@ -33,6 +35,47 @@ security:
   - keycloak: []
 
 paths:
+  /api/comptes/inscription:
+    post:
+      tags: [inscription]
+      operationId: creerCompte
+      summary: Créer son compte (C01), sans intervention de l'administrateur
+      description: |
+        Public, sans jeton ; limité en débit à la passerelle. Crée le compte dans Keycloak avec le rôle ETUDIANT ou
+        BAILLEUR. Un bailleur dépose ensuite ses pièces (B01) ; seule la publication attend leur validation (RG-03).
+        Le numéro est rangé dans l'annuaire et n'est jamais renvoyé (RG-02). Le client se connecte ensuite par Keycloak.
+      x-exigences: [EF-04, EF-05, RG-02, RG-03]
+      x-roles: []
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [profil, nomComplet, email, telephoneInscription, motDePasse]
+              properties:
+                profil: { type: string, enum: [ETUDIANT, BAILLEUR] }
+                nomComplet: { type: string, minLength: 3, maxLength: 120 }
+                email: { type: string, format: email, maxLength: 200 }
+                telephoneInscription: { type: string, description: "Numéro camerounais : 6XXXXXXXX ou 2376XXXXXXXX", example: "677123456" }
+                motDePasse: { type: string, format: password, minLength: 10, maxLength: 128, description: Différent de l'e-mail }
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [utilisateurId, profil]
+                properties:
+                  utilisateurId: { type: string, format: uuid }
+                  profil: { type: string, enum: [ETUDIANT, BAILLEUR] }
+        '400': { $ref: '#/components/responses/DonneesInvalides' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '429': { $ref: '#/components/responses/TropDeRequetes' }
+        '503': { description: Annuaire Keycloak indisponible ou non configuré }
+
   /api/comptes/bailleurs:
     post:
       tags: [bailleurs]

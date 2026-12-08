@@ -98,6 +98,7 @@ const router = createRouter({
         { path: 'g03', name: 'G03', component: () => import('@/views/cite/G03EtatsDesLieux.vue') },
       ],
     },
+    { path: '/inscription', name: 'C01', component: () => import('@/views/compte/C01CreerUnCompte.vue'), meta: { titre: 'Créer un compte' } },
     { path: '/connexion', name: 'Connexion', component: () => import('@/views/ConnexionRequise.vue'), meta: { titre: 'Connexion' } },
     { path: '/connexion/retour', name: 'ConnexionRetour', component: () => import('@/views/ConnexionRetour.vue') },
     { path: '/:chemin(.*)*', name: 'Introuvable', component: () => import('@/views/PageIntrouvable.vue'), meta: { titre: 'Page introuvable' } },

@@ -4,9 +4,9 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "start": "expo start --port 8089",
+    "android": "expo start --android --port 8089",
+    "ios": "expo start --ios --port 8089",
     "lint": "tsc --noEmit",
     "test": "jest"
   },
@@ -21,6 +21,7 @@
     "expo-crypto": "~14.1.5",
     "expo-file-system": "~18.1.11",
     "expo-image-picker": "~16.1.4",
+    "expo-secure-store": "~14.2.4",
     "expo-sharing": "~13.1.5",
     "expo-status-bar": "~2.2.3",
     "expo-web-browser": "~14.2.0",

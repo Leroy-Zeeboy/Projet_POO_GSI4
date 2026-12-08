@@ -30,6 +30,12 @@ Le prototype validé fixe la charte et les règles de comportement à reproduire
 
 La colonne « Prototype » indique si l'écran existe déjà dans la maquette validée (oui, partiel ou non).
 
+### 3.0 Compte (commun à tous)
+
+| ID | Écran | Contenu et actions | États clés | Prototype | Exigences |
+| --- | --- | --- | --- | --- | --- |
+| C01 | Créer un compte | Choix « Je suis étudiant » ou « Je suis bailleur », nom complet, e-mail (identifiant), téléphone, mot de passe et confirmation ; aucun administrateur n'intervient. Ensuite : connexion Keycloak puis catalogue (étudiant) ou dépôt des pièces B01 (bailleur, sur le web). Liens depuis « Connexion », l'en-tête web et la garde de connexion mobile | Saisie, champ invalide, e-mail déjà utilisé, création en cours, compte créé | Non | EF-04, 05 ; RG-02, 03 |
+
 ### 3.1 Espace étudiant
 
 | ID | Écran | Contenu et actions | États clés | Prototype | Exigences |

@@ -1,4 +1,4 @@
-// Routes de l'application ; un écran = son identifiant (E01 à E16).
+// Routes de l'application ; un écran = son identifiant (C01, E01 à E16).
 import { useNavigation, useRoute, type NavigatorScreenParams, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
@@ -17,6 +17,7 @@ export type ParamsOnglets = {
 
 export type ParamsPile = {
   Accueil: NavigatorScreenParams<ParamsOnglets> | undefined
+  C01: undefined
   E02: undefined
   E03: { logementId: string }
   E04: ParamsPaiement

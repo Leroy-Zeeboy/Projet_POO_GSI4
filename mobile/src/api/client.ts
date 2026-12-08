@@ -8,7 +8,9 @@ import type {
   Candidature,
   CarteInscrit,
   CartePublique,
+  CompteCree,
   CreationCandidature,
+  DemandeInscription,
   DemandeAlerte,
   DemandeDossier,
   DemandeIncident,
@@ -55,6 +57,7 @@ export interface ClientApi {
   deposerAvis(logementId: string, note: number, commentaire: string): Promise<Avis>
   signalerAvis(avisId: string, motif: string): Promise<void>
   // utilisateur-service
+  creerCompte(demande: DemandeInscription): Promise<CompteCree>
   lireProfil(): Promise<ProfilEtudiant>
   modifierProfil(modification: ModificationProfilEtudiant): Promise<ProfilEtudiant>
   demanderOtp(finalite: FinaliteOtp, referenceObjet?: string): Promise<OtpEnvoye>

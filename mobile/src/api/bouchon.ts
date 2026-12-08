@@ -149,6 +149,7 @@ export function creerClientBouchon(options: OptionsBouchon = {}): ClientApi & { 
   const incidents: Incident[] = []
   const candidatures: Candidature[] = []
   const alertes: Alerte[] = []
+  const emailsComptes = new Set(['deja@exemple.cm'])
   // EF-08 : avis connus ; l'auteur reste côté serveur.
   const avis: { avis: Avis; logementId: string; deMoi: boolean }[] = [
     { avis: { id: 'avis-1', note: 4, commentaire: 'Studio propre, bailleur réactif.', statut: 'VISIBLE', creeLe: '2026-11-20T10:00:00Z' }, logementId: 'a1b2c3d4-0000-4000-8000-000000000002', deMoi: false },
@@ -353,6 +354,18 @@ export function creerClientBouchon(options: OptionsBouchon = {}): ClientApi & { 
     async lireLogement(id) {
       exigerInscrit()
       return { ...trouverLogement(id) }
+    },
+    async creerCompte(d) {
+      const champs: Record<string, string> = {}
+      if (d.nomComplet.trim().length < 3) champs.nomComplet = 'Le nom complet est obligatoire.'
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) champs.email = 'Adresse e-mail invalide.'
+      if (!/^(\+?237)?6\d{8}$/.test(d.telephoneInscription.replace(/\s/g, ''))) champs.telephoneInscription = 'Numéro camerounais attendu (6XXXXXXXX).'
+      if (d.motDePasse.length < 10 || d.motDePasse.toLowerCase() === d.email.toLowerCase()) champs.motDePasse = 'Le mot de passe compte au moins 10 caractères.'
+      if (Object.keys(champs).length) throw new ErreurApi(400, 'Données invalides.', { champs })
+      const email = d.email.trim().toLowerCase()
+      if (emailsComptes.has(email)) throw new ErreurApi(409, 'Un compte existe déjà avec cet e-mail.')
+      emailsComptes.add(email)
+      return { utilisateurId: `compte-${emailsComptes.size}`, profil: d.profil }
     },
     async listerAvis(id) {
       exigerInscrit()

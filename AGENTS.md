@@ -74,7 +74,7 @@ mvn -f backend/pom.xml -pl paiement-service spring-boot:run
 cd frontend-web && npm ci && npm run dev      # lint : npm run lint · tests : npm run test · build : npm run build
 
 # Mobile
-cd mobile && npm ci && npx expo start         # types : npm run lint · tests : npm test
+cd mobile && npm ci && npm start              # Expo sur le port 8089 · types : npm run lint · tests : npm test
 ```
 
 Après chaque modification, lance les tests **du module modifié** et donne le résultat. Ne dis jamais qu'un test passe sans l'avoir lancé.

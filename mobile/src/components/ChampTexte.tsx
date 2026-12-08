@@ -13,9 +13,11 @@ type Props = {
   longueurMax?: number
   placeholder?: string
   obligatoire?: boolean
+  /** Mot de passe : saisie masquée. */
+  secret?: boolean
 }
 
-export default function ChampTexte({ etiquette, valeur, onChange, erreur, aide, clavier, multiligne, longueurMax, placeholder, obligatoire }: Props) {
+export default function ChampTexte({ etiquette, valeur, onChange, erreur, aide, clavier, multiligne, longueurMax, placeholder, obligatoire, secret }: Props) {
   const c = useCouleurs()
   return (
     <View style={{ gap: 4 }}>
@@ -32,6 +34,8 @@ export default function ChampTexte({ etiquette, valeur, onChange, erreur, aide, 
         multiline={multiligne}
         maxLength={longueurMax}
         placeholder={placeholder}
+        secureTextEntry={secret}
+        autoCapitalize={secret || clavier === 'email-address' ? 'none' : undefined}
         placeholderTextColor="#6B7F75"
         style={{
           minHeight: multiligne ? zoneTactileMin * 2 : zoneTactileMin,

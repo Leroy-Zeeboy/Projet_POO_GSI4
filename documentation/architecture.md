@@ -82,7 +82,7 @@ Les contrats sont figés à la fin de S0 : chaque développeur peut alors travai
 | --- | --- | --- |
 | `/api/catalogue/**` | recherche-service | Public (visiteur) |
 | `/api/catalogue/inscrits/**` | recherche-service | ETUDIANT_INSCRIT (filtre par équipements, carte) |
-| `/api/comptes/**` | utilisateur-service | Authentifié ; validation des bailleurs : ADMIN |
+| `/api/comptes/**` | utilisateur-service | Authentifié ; validation des bailleurs : ADMIN ; `POST /api/comptes/inscription` (C01) : public, limité en débit |
 | `/api/logements/**` | logement-service | Lecture détaillée : ETUDIANT_INSCRIT ; écriture : BAILLEUR validé ; avis : locataire (RG-17) ; modération, avis signalés, audit, indicateurs : ADMIN |
 | `/api/favoris/**` | logement-service | ETUDIANT_INSCRIT |
 | `/api/visites/**`, `/api/dossiers/**`, `/api/reservations/**`, `/api/baux/**` | bail-service | ETUDIANT_INSCRIT, BAILLEUR ; `/api/baux/stats` : ADMIN |
@@ -127,7 +127,8 @@ Keycloak porte toutes les identités, la passerelle vérifie chaque jeton, et ch
 ### 3.1 Sécurité
 
 - **Keycloak** : royaume `logecampus`, clients `web` et `mobile` (publics, PKCE), un client confidentiel par service pour les appels internes. Rôles : ETUDIANT, ETUDIANT_INSCRIT, BAILLEUR, GESTIONNAIRE_CITE, ADMIN. L'inscription donne ETUDIANT ; le dépôt du dossier bailleur (B01) le remplace par BAILLEUR (EF-05), sauf pour un étudiant déjà inscrit ; le paiement de 500 FCFA ajoute ETUDIANT_INSCRIT.
-- **Passerelle** : validation JWT, limitation de débit (Redis) sur OTP, paiements et retraits, en-têtes de sécurité, CORS limité aux domaines du site.
+- **Sessions** : jeton d'accès de 15 min renouvelé automatiquement par le jeton de rafraîchissement. Web : jetons dans le stockage local du navigateur, session Keycloak de 8 h d'inactivité (7 jours au plus), 30 jours avec « Se souvenir de moi » (cookies Keycloak conservés). Mobile : jeton de rafraîchissement hors ligne (30 jours d'inactivité) dans le coffre sécurisé du téléphone (`expo-secure-store`). La déconnexion efface tout.
+- **Passerelle** : validation JWT, limitation de débit (Redis) sur OTP, inscription, paiements et retraits, en-têtes de sécurité, CORS limité aux domaines du site.
 - **Services** : `@PreAuthorize` sur chaque endpoint, validation des entrées (Bean Validation), contrôle du propriétaire (un bailleur ne lit que ses annonces).
 - **Téléphone du bailleur** : absent de tous les DTO publics ; un test automatisé par service vérifie qu'aucune réponse ne contient ce champ (RG-02).
 - **OTP** : envoyé par SMS et par e-mail (signature du bail, connexion), durée de vie courte, nombre d'essais limité.

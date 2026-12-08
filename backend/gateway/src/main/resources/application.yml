@@ -32,6 +32,18 @@ spring:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
           routes:
           # Routes limitées en débit (OTP, paiements, retraits) : déclarées avant les routes générales.
+          - id: inscription-limite
+            uri: lb://utilisateur-service
+            order: -1
+            predicates:
+              - Path=/api/comptes/inscription
+              - Method=POST
+            filters:
+              - name: RequestRateLimiter
+                args:
+                  key-resolver: "#{@cleUtilisateurOuIp}"
+                  redis-rate-limiter.replenishRate: ${DEBIT_INSCRIPTION_PAR_SECONDE:1}
+                  redis-rate-limiter.burstCapacity: ${DEBIT_INSCRIPTION_RAFALE:3}
           - id: otp-limite
             uri: lb://utilisateur-service
             order: -1
