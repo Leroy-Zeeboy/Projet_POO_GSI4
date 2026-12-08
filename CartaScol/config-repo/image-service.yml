@@ -1,0 +1,43 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/image_db
+    username: ${DB_USER:cartascol}
+    password: ${DB_PASSWORD:cartascol}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: 5672
+    username: ${RABBIT_USER:cartascol}
+    password: ${RABBIT_PASSWORD:cartascol}
+    listener:
+      simple:
+        # 3 essais espacés, puis le message part dans image.traitement.dlq
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+          multiplier: 2
+  kafka:
+    producer:
+      # photo.chargee et photo.traitee partent en JSON, sans en-tête de type Java
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  access-key: ${MINIO_USER:cartascol}
+  secret-key: ${MINIO_PASSWORD:cartascol123}
+  bucket-brutes: photos-brutes
+  bucket-traitees: photos-traitees
