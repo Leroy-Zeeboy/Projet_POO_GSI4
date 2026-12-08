@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  labels:
+    tier: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: notification-service
+        image: concourscam/notification-service:dev
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8086
+        envFrom:
+        - configMapRef:
+            name: global
+        env:
+        - name: PAIEMENT_JWK_SET_URI
+          value: http://keycloak:8080/realms/concourscam/protocol/openid-connect/certs
+        - name: MONGO_ROOT_USER
+          valueFrom:
+            secretKeyRef:
+              name: concourscam-secrets
+              key: MONGO_ROOT_USER
+        - name: MONGO_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: concourscam-secrets
+              key: MONGO_ROOT_PASSWORD
+        - name: SPRING_DATA_MONGODB_URI
+          value: mongodb://$(MONGO_ROOT_USER):$(MONGO_ROOT_PASSWORD)@mongodb:27017/notification_db?authSource=admin
+        readinessProbe:
+          tcpSocket:
+            port: 8086
+          initialDelaySeconds: 20
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 640Mi

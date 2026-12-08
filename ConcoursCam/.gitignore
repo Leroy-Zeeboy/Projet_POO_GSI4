@@ -1,0 +1,10 @@
+node_modules/
+target/
+.env*
+documents/
+docs/
+ansible/
+scripts/vitrine*
+*.log
+scripts/menu/vitrine.sh
+scripts/menu/ansible*.sh

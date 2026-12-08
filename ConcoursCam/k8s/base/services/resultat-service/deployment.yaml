@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resultat-service
+  labels:
+    tier: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: resultat-service
+  template:
+    metadata:
+      labels:
+        app: resultat-service
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: resultat-service
+        image: concourscam/resultat-service:dev
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8085
+        envFrom:
+        - configMapRef:
+            name: global
+        env:
+        - name: RESULTAT_JWK_SET_URI
+          value: http://keycloak:8080/realms/concourscam/protocol/openid-connect/certs
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://postgresql:5432/resultat_db
+        - name: SPRING_DATASOURCE_USERNAME
+          value: resultat_user
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: concourscam-secrets
+              key: RESULTAT_DB_PASSWORD
+        readinessProbe:
+          tcpSocket:
+            port: 8085
+          initialDelaySeconds: 20
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 640Mi

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "dossier.valide",
+  "title": "dossier.valide",
+  "description": "Un agent a validé le dossier d'un candidat. Sujet Kafka : dossier.valide. Clé du message : candidatureId.",
+  "x-publiePar": "candidature-service",
+  "x-ecoutePar": {
+    "notification-service": "Prévient le candidat que son dossier est validé.",
+    "centre-service": "Prend le candidat en compte pour la répartition en salles.",
+    "deliberation-service": "Mémorise la filière du candidat pour les quotas et le classement."
+  },
+  "type": "object",
+  "required": ["eventId", "type", "version", "occurredAt", "data"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "type": { "const": "dossier.valide" },
+    "version": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "required": ["candidatureId", "numero", "candidatId", "concoursId", "centreId", "filiereId"],
+      "additionalProperties": false,
+      "properties": {
+        "candidatureId": { "type": "string", "format": "uuid" },
+        "numero": { "type": "string", "examples": ["CC-2027-000001"] },
+        "candidatId": { "type": "string", "format": "uuid" },
+        "concoursId": { "type": "string", "format": "uuid" },
+        "centreId": { "type": "string", "format": "uuid", "description": "Centre choisi par le candidat." },
+        "filiereId": { "type": "string", "format": "uuid", "description": "Filière choisie par le candidat." }
+      }
+    }
+  },
+  "examples": [
+    {
+      "eventId": "0f6d1c20-3b7a-4a55-8e6f-9d1a2b3c4d5e",
+      "type": "dossier.valide",
+      "version": 1,
+      "occurredAt": "2027-03-20T09:00:00+01:00",
+      "data": {
+        "candidatureId": "7c1b0c52-5b1e-4d52-9a7e-3a8d0c6f2b11",
+        "numero": "CC-2027-000001",
+        "candidatId": "0a304cdc-1b7e-4e0a-8d0f-2c6b9e4a7f10",
+        "concoursId": "51ddc396-d9d6-467e-9059-1601b0b62422",
+        "centreId": "c3e1a7d4-6b2f-4a9e-8d10-5f7b2c9e0a63",
+        "filiereId": "9b2e4f60-1c3d-4e5f-8a7b-6c5d4e3f2a10"
+      }
+    }
+  ]
+}

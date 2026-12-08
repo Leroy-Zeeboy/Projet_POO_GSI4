@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paiement-service
+  labels:
+    tier: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: paiement-service
+  template:
+    metadata:
+      labels:
+        app: paiement-service
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: paiement-service
+        image: concourscam/paiement-service:dev
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8083
+        envFrom:
+        - configMapRef:
+            name: global
+        env:
+        - name: PAIEMENT_JWK_SET_URI
+          value: http://keycloak:8080/realms/concourscam/protocol/openid-connect/certs
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://postgresql:5432/paiement_db
+        - name: SPRING_DATASOURCE_USERNAME
+          value: paiement_user
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: concourscam-secrets
+              key: PAIEMENT_DB_PASSWORD
+        readinessProbe:
+          tcpSocket:
+            port: 8083
+          initialDelaySeconds: 20
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 640Mi
