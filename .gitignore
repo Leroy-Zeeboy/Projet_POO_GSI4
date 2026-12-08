@@ -57,3 +57,4 @@ flutter_*.log
 
 # Nuxt / Nitro build output
 web/.output/
+target/
